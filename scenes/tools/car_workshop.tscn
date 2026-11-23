@@ -1,0 +1,103 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://scenes/car/drift_car.tscn" id="2_car"]
+[ext_resource type="Shader" path="res://shaders/asphalt_grid.gdshader" id="3_grid"]
+[ext_resource type="Script" path="res://scenes/menu/components/tachometer_hud.gd" id="4_tacho"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ws"]
+sky_top_color = Color(0.18, 0.14, 0.35, 1)
+sky_horizon_color = Color(0.45, 0.32, 0.62, 1)
+ground_bottom_color = Color(0.08, 0.06, 0.14, 1)
+ground_horizon_color = Color(0.25, 0.18, 0.38, 1)
+
+[sub_resource type="Sky" id="Sky_ws"]
+sky_material = SubResource("ProceduralSkyMaterial_ws")
+
+[sub_resource type="Environment" id="Environment_ws"]
+background_mode = 2
+sky = SubResource("Sky_ws")
+ambient_light_source = 3
+ambient_light_energy = 1.2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ws"]
+size = Vector3(300, 2, 300)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ws_grid"]
+shader = ExtResource("3_grid")
+shader_parameter/asphalt_color = Color(0.09, 0.08, 0.15, 1)
+shader_parameter/minor_grid_color = Color(0, 0.85, 1, 0.65)
+shader_parameter/major_grid_color = Color(0.83, 1, 0, 0.85)
+shader_parameter/axis_color = Color(1, 0.25, 0.65, 0.95)
+shader_parameter/minor_scale = 1.0
+shader_parameter/major_scale = 5.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ws"]
+material = SubResource("ShaderMaterial_ws_grid")
+size = Vector2(300, 300)
+
+[node name="CarWorkshop" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_ws")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.82, -0.42, 0.38, 0, 0.67, 0.74, -0.57, -0.61, 0.55, 0, 20, 0)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+light_energy = 0.0
+
+[node name="TestFloor" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TestFloor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
+shape = SubResource("BoxShape3D_ws")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="TestFloor"]
+mesh = SubResource("PlaneMesh_ws")
+
+[node name="DriftCar" parent="." instance=ExtResource("2_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+use_selected_car_from_garage = false
+show_editor_guides = true
+
+[node name="SkidMarks" type="MeshInstance3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.3, 5.8)
+fov = 68.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="BottomRow" type="HBoxContainer" parent="HUD/Margin"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+alignment = 2
+
+[node name="Spacer" type="Control" parent="HUD/Margin/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TachometerHUD" type="Control" parent="HUD/Margin/BottomRow"]
+custom_minimum_size = Vector2(330, 330)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_tacho")
+external_telemetry = true

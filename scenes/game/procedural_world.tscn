@@ -1,0 +1,135 @@
+[gd_scene format=3 uid="uid://d3n8p5v2nak4w"]
+
+[ext_resource type="Script" path="res://scenes/game/procedural_world.gd" id="1_proc"]
+[ext_resource type="PackedScene" path="res://scenes/car/drift_car.tscn" id="2_car"]
+[ext_resource type="Script" path="res://scenes/menu/components/tachometer_hud.gd" id="3_tacho"]
+[ext_resource type="Shader" path="res://shaders/stylized_sky.gdshader" id="4_sky_shader"]
+[ext_resource type="Shader" path="res://shaders/purple_filter.gdshader" id="5_purple_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("4_sky_shader")
+shader_parameter/day_top_color = Color(0.16, 0.40, 0.80, 1)
+shader_parameter/day_bottom_color = Color(0.68, 0.82, 0.94, 1)
+shader_parameter/sunset_top_color = Color(0.20, 0.34, 0.62, 1)
+shader_parameter/sunset_bottom_color = Color(0.96, 0.56, 0.28, 1)
+shader_parameter/night_top_color = Color(0.02, 0.04, 0.10, 1)
+shader_parameter/night_bottom_color = Color(0.06, 0.10, 0.18, 1)
+shader_parameter/horizon_color = Color(0.76, 0.86, 0.94, 1)
+shader_parameter/horizon_blur = 0.08
+shader_parameter/sun_color = Color(6.0, 5.6, 4.8, 1)
+shader_parameter/sun_sunset_color = Color(6.5, 3.2, 1.4, 1)
+shader_parameter/sun_size = 0.28
+shader_parameter/sun_blur = 8.0
+shader_parameter/moon_color = Color(0.82, 0.88, 0.98, 1)
+shader_parameter/moon_size = 0.08
+shader_parameter/moon_blur = 0.12
+shader_parameter/clouds_edge_color = Color(0.98, 0.99, 1.0, 1)
+shader_parameter/clouds_top_color = Color(0.98, 0.99, 1.0, 1)
+shader_parameter/clouds_middle_color = Color(0.86, 0.90, 0.95, 1)
+shader_parameter/clouds_bottom_color = Color(0.64, 0.70, 0.78, 1)
+shader_parameter/clouds_speed = 0.45
+shader_parameter/clouds_direction = 0.2
+shader_parameter/clouds_scale = 1.0
+shader_parameter/clouds_cutoff = 0.32
+shader_parameter/clouds_fuzziness = 0.48
+shader_parameter/clouds_weight = 0.0
+shader_parameter/clouds_blur = 0.25
+shader_parameter/stars_speed = 0.45
+shader_parameter/overwritten_time = 0.0
+
+[sub_resource type="Sky" id="Sky_stylized"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_underground"]
+background_mode = 2
+sky = SubResource("Sky_stylized")
+ambient_light_source = 3
+ambient_light_color = Color(0.76, 0.84, 0.94, 1)
+ambient_light_sky_contribution = 0.75
+ambient_light_energy = 1.1
+tonemap_mode = 2
+glow_enabled = false
+glow_intensity = 0.75
+glow_bloom = 0.2
+fog_enabled = true
+fog_light_color = Color(0.70, 0.80, 0.90, 1)
+fog_density = 0.0022
+fog_sky_affect = 0.32
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_purple_filter"]
+shader = ExtResource("5_purple_shader")
+shader_parameter/top_violet = Color(0.35, 0.05, 0.68, 0.2)
+shader_parameter/horizon_magenta = Color(1, 0.16, 0.62, 0.16)
+shader_parameter/bottom_cyan = Color(0, 0.92, 1, 0.15)
+shader_parameter/vignette_color = Color(0.16, 0.02, 0.32, 0.48)
+shader_parameter/scanline_alpha = 0.05
+
+[node name="ProceduralWorld" type="Node3D"]
+script = ExtResource("1_proc")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_underground")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.492404, 0.413176, 0, 0.642788, 0.766044, -0.642788, -0.586824, 0.492404, 0, 25, 0)
+light_color = Color(1, 0.97, 0.92, 1)
+light_energy = 1.35
+shadow_enabled = true
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.766044, 0.492404, -0.413176, 0, 0.642788, 0.766044, 0.642788, 0.586824, -0.492404, 0, 25, 0)
+light_color = Color(0.65, 0.78, 0.95, 1)
+light_energy = 0.45
+
+[node name="RoadChunks" type="Node3D" parent="."]
+
+[node name="DriftCar" parent="." instance=ExtResource("2_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+
+[node name="SkidMarks" type="MeshInstance3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.5, 6.2)
+fov = 68.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="PurpleFilterOverlay" type="ColorRect" parent="HUD"]
+material = SubResource("ShaderMaterial_purple_filter")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="BottomRow" type="HBoxContainer" parent="HUD/Margin"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+alignment = 2
+
+[node name="Spacer" type="Control" parent="HUD/Margin/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TachometerHUD" type="Control" parent="HUD/Margin/BottomRow"]
+custom_minimum_size = Vector2(330, 330)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_tacho")
+external_telemetry = true

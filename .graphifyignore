@@ -1,0 +1,6 @@
+assets/audio/
+assets/skoda_ferat/
+assets/ui/
+*.uid
+*.import
+icon.svg

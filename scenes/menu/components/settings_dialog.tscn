@@ -1,0 +1,353 @@
+[gd_scene format=3 uid="uid://b8y4g2v6f1p8q"]
+
+[ext_resource type="Script" path="res://scenes/menu/components/settings_dialog.gd" id="1_setting"]
+[ext_resource type="Script" path="res://scenes/menu/components/hazard_stripes.gd" id="2_hazard"]
+
+[node name="SettingsDialog" type="PanelContainer"]
+custom_minimum_size = Vector2(680, 500)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -340.0
+offset_top = -250.0
+offset_right = 340.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_setting")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderBar" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TopRow" type="HBoxContainer" parent="VBox/HeaderBar"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="VBox/HeaderBar/TopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 18
+text = "// CONFIGURAÇÕES DO SISTEMA // ECU CALIBRATION"
+
+[node name="HazardStripes" type="Control" parent="VBox/HeaderBar"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+script = ExtResource("2_hazard")
+stripe_width = 12.0
+stripe_gap = 10.0
+angle_degrees = 45.0
+scroll_speed = 30.0
+
+[node name="TabButtons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnAudio" type="Button" parent="VBox/TabButtons"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "[ 01 // ÁUDIO ]"
+
+[node name="BtnVideo" type="Button" parent="VBox/TabButtons"]
+custom_minimum_size = Vector2(140, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "[ 02 // VÍDEO ]"
+
+[node name="BtnControls" type="Button" parent="VBox/TabButtons"]
+custom_minimum_size = Vector2(160, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+text = "[ 03 // CONTROLES ]"
+
+[node name="ContentPanel" type="MarginContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="AudioContent" type="VBoxContainer" parent="VBox/ContentPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MasterRow" type="HBoxContainer" parent="VBox/ContentPanel/AudioContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/AudioContent/MasterRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "VOLUME GERAL (MASTER)"
+
+[node name="Slider" type="HSlider" parent="VBox/ContentPanel/AudioContent/MasterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 100.0
+
+[node name="ValLabel" type="Label" parent="VBox/ContentPanel/AudioContent/MasterRow"]
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="VBox/ContentPanel/AudioContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/AudioContent/SfxRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "EFEITOS DE MOTOR & SFX"
+
+[node name="Slider" type="HSlider" parent="VBox/ContentPanel/AudioContent/SfxRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 85.0
+
+[node name="ValLabel" type="Label" parent="VBox/ContentPanel/AudioContent/SfxRow"]
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "85%"
+horizontal_alignment = 2
+
+[node name="MusicRow" type="HBoxContainer" parent="VBox/ContentPanel/AudioContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/AudioContent/MusicRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "TRILHA SONORA // RÁDIO"
+
+[node name="Slider" type="HSlider" parent="VBox/ContentPanel/AudioContent/MusicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 75.0
+
+[node name="ValLabel" type="Label" parent="VBox/ContentPanel/AudioContent/MusicRow"]
+custom_minimum_size = Vector2(50, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "75%"
+horizontal_alignment = 2
+
+[node name="BeepRow" type="HBoxContainer" parent="VBox/ContentPanel/AudioContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/AudioContent/BeepRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "ALERTA DE SHIFT LIGHT"
+
+[node name="Check" type="CheckBox" parent="VBox/ContentPanel/AudioContent/BeepRow"]
+layout_mode = 2
+button_pressed = true
+text = "ATIVADO (BEEP EM ALTA ROTAÇÃO)"
+
+[node name="VideoContent" type="VBoxContainer" parent="VBox/ContentPanel"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="WindowRow" type="HBoxContainer" parent="VBox/ContentPanel/VideoContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/VideoContent/WindowRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "MODO DE EXIBIÇÃO"
+
+[node name="Option" type="OptionButton" parent="VBox/ContentPanel/VideoContent/WindowRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VsyncRow" type="HBoxContainer" parent="VBox/ContentPanel/VideoContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/VideoContent/VsyncRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "V-SYNC (SINCRONIZAÇÃO)"
+
+[node name="Check" type="CheckBox" parent="VBox/ContentPanel/VideoContent/VsyncRow"]
+layout_mode = 2
+button_pressed = true
+text = "ATIVADO (ELIMINA TEARING)"
+
+[node name="FpsRow" type="HBoxContainer" parent="VBox/ContentPanel/VideoContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/VideoContent/FpsRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "LIMITE DE FRAMES (FPS)"
+
+[node name="Option" type="OptionButton" parent="VBox/ContentPanel/VideoContent/FpsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CrtRow" type="HBoxContainer" parent="VBox/ContentPanel/VideoContent"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBox/ContentPanel/VideoContent/CrtRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.92, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "EFEITO SCANLINES / CRT"
+
+[node name="Check" type="CheckBox" parent="VBox/ContentPanel/VideoContent/CrtRow"]
+layout_mode = 2
+button_pressed = true
+text = "ATIVADO (ESTILO CÂMERA DE RUA)"
+
+[node name="ControlsContent" type="VBoxContainer" parent="VBox/ContentPanel"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderControls" type="Label" parent="VBox/ContentPanel/ControlsContent"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "// MAPEAMENTO DE COMANDOS DE PILOTAGEM:"
+
+[node name="Grid" type="GridContainer" parent="VBox/ContentPanel/ControlsContent"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="L1" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "ACELERAR / PISAR FUNDO"
+
+[node name="K1" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ W ] ou [ SETA CIMA ]"
+
+[node name="L2" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "FREIO / MARCHA RÉ"
+
+[node name="K2" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ S ] ou [ SETA BAIXO ]"
+
+[node name="L3" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "ESTERÇAR ESQUERDA / DIREITA"
+
+[node name="K3" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ A / D ] ou [ SETAS ESQ / DIR ]"
+
+[node name="L4" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "FREIO DE MÃO (DRIFT ENTRY)"
+
+[node name="K4" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ BARRA DE ESPAÇO ]"
+
+[node name="L5" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "INJEÇÃO DE NITRO // BOOST"
+
+[node name="K5" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ SHIFT ESQUERDO ]"
+
+[node name="L6" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "ALTERNAR ÂNGULO DE CÂMERA"
+
+[node name="K6" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ TECLA C ]"
+
+[node name="L7" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.84, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "PAUSA / MENU PRINCIPAL"
+
+[node name="K7" type="Label" parent="VBox/ContentPanel/ControlsContent/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ ESC ]"
+
+[node name="BottomRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BtnReset" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(170, 40)
+layout_mode = 2
+text = "[ RESTAURAR PADRÕES ]"
+
+[node name="Spacer" type="Control" parent="VBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnClose" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(180, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+text = "[ SALVAR E FECHAR ]"

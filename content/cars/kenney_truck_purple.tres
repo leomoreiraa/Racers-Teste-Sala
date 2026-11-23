@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/car_data.gd" id="1_car_data"]
+
+[resource]
+script = ExtResource("1_car_data")
+car_id = "kenney_truck_purple"
+display_name = "CYBER TRUCK PURPLE"
+subtitle = "STREET DRIFT SPEC"
+description = "Versão tunada para drift extremo com traseira solta e velocidade máxima elevada."
+default_paint_color = Color(0.68, 0.12, 0.98, 1)
+model_path = "res://assets/packs/kenney_racing_kit/vehicles/vehicle-truck-purple.glb"
+model_scale = 1.45
+model_rotation_y_deg = 180.0
+model_offset = Vector3(0, 0.12, 0)
+apply_toon_shader = true
+toon_rim_color = Color(0, 0.96, 1, 1)
+auto_detect_wheels = true
+use_procedural_wheel_fallback = true
+wheel_visual_scale = 1.0
+flip_left_wheels = true
+wheel_radius = 0.36
+wheel_front_z = -1.18
+wheel_rear_z = 1.18
+wheel_track_x = 0.78
+wheel_mount_y = 0.62
+chassis_collision_size = Vector3(1.85, 0.92, 3.85)
+chassis_collision_offset_y = 0.72
+handling_preset = 0
+mass_kg = 1420.0
+top_speed_kmh = 230.0
+max_engine_force = 16500.0
+clutch_kick_boost = 1.55
+max_brake_force = 11500.0
+reverse_force = 7500.0
+max_steer_angle_deg = 46.0
+steer_speed = 8.0
+caster_self_align = 0.7
+front_tire_grip = 1.55
+rear_tire_grip_base = 1.25
+rear_tire_grip_drifting = 0.42
+drift_yaw_stability = 2300.0
+suspension_rest_dist = 0.38
+spring_stiffness = 44000.0
+spring_damper_bump = 4400.0
+spring_damper_rebound = 3800.0
+smoke_color = Color(0.75, 0.35, 1, 1)
+exhaust_offset = Vector3(0, 0.35, 1.9)

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/car_data.gd" id="1_car_data"]
+
+[resource]
+script = ExtResource("1_car_data")
+car_id = "kenney_truck_red"
+display_name = "NITRO PICKUP RED"
+subtitle = "OFF-ROAD DRIFT TRUCK"
+description = "Caminhonete esportiva do Kenney Racing Kit configurada com suspensão alta e torque pesado."
+default_paint_color = Color(0.95, 0.22, 0.18, 1)
+model_path = "res://assets/packs/kenney_racing_kit/vehicles/vehicle-truck-red.glb"
+model_scale = 1.45
+model_rotation_y_deg = 180.0
+model_offset = Vector3(0, 0.12, 0)
+apply_toon_shader = true
+toon_rim_color = Color(1, 0.72, 0.15, 1)
+auto_detect_wheels = true
+use_procedural_wheel_fallback = true
+wheel_visual_scale = 1.0
+flip_left_wheels = true
+wheel_radius = 0.36
+wheel_front_z = -1.18
+wheel_rear_z = 1.18
+wheel_track_x = 0.78
+wheel_mount_y = 0.62
+chassis_collision_size = Vector3(1.85, 0.92, 3.85)
+chassis_collision_offset_y = 0.72
+handling_preset = 0
+mass_kg = 1550.0
+top_speed_kmh = 195.0
+max_engine_force = 15800.0
+clutch_kick_boost = 1.45
+max_brake_force = 11000.0
+reverse_force = 7500.0
+max_steer_angle_deg = 42.0
+steer_speed = 7.2
+caster_self_align = 0.65
+front_tire_grip = 1.46
+rear_tire_grip_base = 1.32
+rear_tire_grip_drifting = 0.52
+drift_yaw_stability = 2400.0
+suspension_rest_dist = 0.44
+spring_stiffness = 43000.0
+spring_damper_bump = 4500.0
+spring_damper_rebound = 3900.0
+smoke_color = Color(1, 0.88, 0.65, 1)
+exhaust_offset = Vector3(0, 0.35, 1.9)

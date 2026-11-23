@@ -1,0 +1,8 @@
+Model Information:
+* title:	1981 Škoda Ferat (LP)
+* source:	https://sketchfab.com/3d-models/1981-skoda-ferat-lp-d5f2e69dd6af4fe7bde81b2c9c2e9d57
+* author:	KrStolorz (Krzysztof Stolorz) (https://sketchfab.com/KrStolorz)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

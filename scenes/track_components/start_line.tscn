@@ -1,0 +1,59 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/track/start_line.gd" id="1_start"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gate"]
+size = Vector3(16, 5, 2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_steel"]
+albedo_color = Color(0.18, 0.20, 0.23, 1)
+metallic = 0.72
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_banner"]
+albedo_color = Color(0.10, 0.11, 0.14, 1)
+metallic = 0.35
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stripe"]
+albedo_color = Color(0.85, 0.12, 0.14, 1)
+roughness = 0.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_pillar"]
+top_radius = 0.24
+bottom_radius = 0.30
+height = 5.8
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="BoxMesh_bar"]
+size = Vector3(16.8, 1.05, 0.55)
+
+[sub_resource type="BoxMesh" id="BoxMesh_stripe"]
+size = Vector3(16.84, 0.18, 0.58)
+
+[node name="StartLine" type="Area3D"]
+script = ExtResource("1_start")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+shape = SubResource("BoxShape3D_gate")
+
+[node name="PillarLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 2.9, 0)
+material_override = SubResource("StandardMaterial3D_steel")
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="PillarRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 2.9, 0)
+material_override = SubResource("StandardMaterial3D_steel")
+mesh = SubResource("CylinderMesh_pillar")
+
+[node name="TopBanner" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.4, 0)
+material_override = SubResource("StandardMaterial3D_banner")
+mesh = SubResource("BoxMesh_bar")
+
+[node name="AccentStripe" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.92, 0)
+material_override = SubResource("StandardMaterial3D_stripe")
+mesh = SubResource("BoxMesh_stripe")

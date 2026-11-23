@@ -1,0 +1,160 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/track/race_track_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/car/drift_car.tscn" id="2_car"]
+[ext_resource type="Script" path="res://scenes/menu/components/tachometer_hud.gd" id="3_tacho"]
+[ext_resource type="Shader" path="res://shaders/stylized_sky.gdshader" id="4_sky"]
+[ext_resource type="Shader" path="res://shaders/purple_filter.gdshader" id="5_purple"]
+[ext_resource type="Script" path="res://scripts/track/track_spline.gd" id="6_spline"]
+[ext_resource type="PackedScene" path="res://scenes/track_components/start_line.tscn" id="7_start"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_real"]
+sky_top_color = Color(0.24, 0.45, 0.78, 1)
+sky_horizon_color = Color(0.68, 0.78, 0.88, 1)
+ground_bottom_color = Color(0.16, 0.19, 0.14, 1)
+ground_horizon_color = Color(0.55, 0.62, 0.66, 1)
+sun_angle_max = 18.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_spl"]
+sky_material = SubResource("ProceduralSkyMaterial_real")
+
+[sub_resource type="Environment" id="Environment_spl"]
+background_mode = 2
+sky = SubResource("Sky_spl")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.85
+ambient_light_energy = 1.05
+tonemap_mode = 3
+tonemap_exposure = 1.05
+ssao_enabled = false
+glow_enabled = false
+fog_enabled = true
+fog_light_color = Color(0.70, 0.80, 0.90, 1)
+fog_density = 0.0009
+fog_sky_affect = 0.25
+
+[sub_resource type="Curve3D" id="Curve3D_starter"]
+_data = {
+"points": PackedVector3Array(0, 0, 8, 0, 0, -8, 0, 0, 8, 0, 0, 8, 0, 0, -8, 0, 0, -24),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(1500, 2, 1500)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.08, 0.14, 0.11, 1)
+roughness = 0.95
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("StandardMaterial3D_ground")
+size = Vector2(1500, 1500)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_purple"]
+shader = ExtResource("5_purple")
+shader_parameter/top_violet = Color(0.35, 0.05, 0.68, 0.12)
+shader_parameter/horizon_magenta = Color(1, 0.16, 0.62, 0.1)
+shader_parameter/bottom_cyan = Color(0, 0.92, 1, 0.1)
+shader_parameter/vignette_color = Color(0.16, 0.02, 0.32, 0.32)
+shader_parameter/scanline_alpha = 0.03
+
+[node name="MinhaPista" type="Node3D"]
+script = ExtResource("1_ctrl")
+time_of_day = 10.5
+track_title = "MINHA PISTA"
+total_laps = 3
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_spl")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.492404, 0.413176, 0, 0.642788, 0.766044, -0.642788, -0.586824, 0.492404, 0, 35, 0)
+light_color = Color(1, 0.97, 0.92, 1)
+light_energy = 1.35
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 75.0
+
+[node name="MoonLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.766044, 0.492404, -0.413176, 0, 0.642788, 0.766044, 0.642788, 0.586824, -0.492404, 0, 35, 0)
+light_color = Color(0.65, 0.78, 0.95, 1)
+light_energy = 0.45
+
+[node name="BackgroundGround" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BackgroundGround"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -42.0, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="BackgroundGround"]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -40.0, 0)
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="TrackSpline" type="Path3D" parent="."]
+curve = SubResource("Curve3D_starter")
+script = ExtResource("6_spline")
+closed_loop = false
+road_width = 15.0
+road_thickness = 0.85
+curb_width = 1.2
+add_guardrails = true
+add_light_poles = true
+theme = 0
+
+[node name="StartLine" parent="." instance=ExtResource("7_start")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+
+[node name="DriftCar" parent="." instance=ExtResource("2_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+
+[node name="SkidMarks" type="MeshInstance3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.8, 6.5)
+fov = 68.0
+far = 420.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="PurpleFilterOverlay" type="ColorRect" parent="HUD"]
+material = SubResource("ShaderMaterial_purple")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="BottomRow" type="HBoxContainer" parent="HUD/Margin"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+alignment = 2
+
+[node name="Spacer" type="Control" parent="HUD/Margin/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TachometerHUD" type="Control" parent="HUD/Margin/BottomRow"]
+custom_minimum_size = Vector2(330, 330)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_tacho")
+external_telemetry = true

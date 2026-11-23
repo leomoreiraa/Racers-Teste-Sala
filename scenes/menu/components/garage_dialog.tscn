@@ -1,0 +1,244 @@
+[gd_scene load_steps=3 format=3 uid="uid://c5k8f3v6naq2w"]
+
+[ext_resource type="Script" path="res://scenes/menu/components/garage_dialog.gd" id="1_garage"]
+[ext_resource type="Script" path="res://scenes/menu/components/hazard_stripes.gd" id="2_hazard"]
+
+[node name="GarageDialog" type="PanelContainer"]
+custom_minimum_size = Vector2(580, 560)
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -620.0
+offset_top = -280.0
+offset_right = -40.0
+offset_bottom = 280.0
+grow_horizontal = 0
+grow_vertical = 2
+script = ExtResource("1_garage")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderBar" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/HeaderBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "// GARAGEM // ŠKODA 110 SUPER SPORT FERAT"
+
+[node name="HazardStripes" type="Control" parent="VBox/HeaderBar"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("2_hazard")
+stripe_color_2 = Color(0, 0.92, 1, 0.9)
+stripe_width = 12.0
+stripe_gap = 10.0
+angle_degrees = 45.0
+scroll_speed = 25.0
+
+[node name="Content" type="MarginContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CarNameBox" type="HBoxContainer" parent="VBox/Content/VBox"]
+layout_mode = 2
+
+[node name="CarName" type="Label" parent="VBox/Content/VBox/CarNameBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "ŠKODA FERAT // 1971 TOUGE SPEC"
+
+[node name="ClassTag" type="Label" parent="VBox/Content/VBox/CarNameBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 12
+text = "[ RWD // DRIFT WEAPON ]"
+
+[node name="EngineDesc" type="Label" parent="VBox/Content/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 11
+text = "MOTOR TRASEIRO: 1.1L TWIN-WEBER TURBOCHARGED /// 190 HP @ 7800 RPM"
+
+[node name="Divider" type="HSeparator" parent="VBox/Content/VBox"]
+layout_mode = 2
+
+[node name="ColorPaletteRow" type="VBoxContainer" parent="VBox/Content/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="VBox/Content/VBox/ColorPaletteRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "// PINTURA DA CARROCERIA (TOON SHADER DEDICADO)"
+
+[node name="ColorsHBox" type="HBoxContainer" parent="VBox/Content/VBox/ColorPaletteRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CameraViewsRow" type="VBoxContainer" parent="VBox/Content/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="VBox/Content/VBox/CameraViewsRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.16, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "// ÂNGULOS DE INSPEÇÃO 3D [CLIQUE E ARRASTE LIVRE // SCROLL ZOOM]"
+
+[node name="ViewsHBox" type="HBoxContainer" parent="VBox/Content/VBox/CameraViewsRow"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Divider2" type="HSeparator" parent="VBox/Content/VBox"]
+layout_mode = 2
+
+[node name="StatsGrid" type="GridContainer" parent="VBox/Content/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="HpRow" type="VBoxContainer" parent="VBox/Content/VBox/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HpHBox" type="HBoxContainer" parent="VBox/Content/VBox/StatsGrid/HpRow"]
+layout_mode = 2
+
+[node name="HpLabel" type="Label" parent="VBox/Content/VBox/StatsGrid/HpRow/HpHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "POTÊNCIA TOTAL"
+
+[node name="HpVal" type="Label" parent="VBox/Content/VBox/StatsGrid/HpRow/HpHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 10
+text = "190 HP @ 7800 RPM"
+
+[node name="HpBar" type="ProgressBar" parent="VBox/Content/VBox/StatsGrid/HpRow"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+value = 78.0
+show_percentage = false
+
+[node name="TorqueRow" type="VBoxContainer" parent="VBox/Content/VBox/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TorqueHBox" type="HBoxContainer" parent="VBox/Content/VBox/StatsGrid/TorqueRow"]
+layout_mode = 2
+
+[node name="TorqueLabel" type="Label" parent="VBox/Content/VBox/StatsGrid/TorqueRow/TorqueHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "TORQUE MOTOR"
+
+[node name="TorqueVal" type="Label" parent="VBox/Content/VBox/StatsGrid/TorqueRow/TorqueHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 10
+text = "235 NM @ 4600 RPM"
+
+[node name="TorqueBar" type="ProgressBar" parent="VBox/Content/VBox/StatsGrid/TorqueRow"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+value = 72.0
+show_percentage = false
+
+[node name="TransmissionRow" type="VBoxContainer" parent="VBox/Content/VBox/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TransHBox" type="HBoxContainer" parent="VBox/Content/VBox/StatsGrid/TransmissionRow"]
+layout_mode = 2
+
+[node name="TransLabel" type="Label" parent="VBox/Content/VBox/StatsGrid/TransmissionRow/TransHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "CÂMBIO & TRAÇÃO"
+
+[node name="TransVal" type="Label" parent="VBox/Content/VBox/StatsGrid/TransmissionRow/TransHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "6-SPEED SEQUENCIAL // RWD"
+
+[node name="TransBar" type="ProgressBar" parent="VBox/Content/VBox/StatsGrid/TransmissionRow"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+value = 88.0
+show_percentage = false
+
+[node name="WeightRow" type="VBoxContainer" parent="VBox/Content/VBox/StatsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="WeightHBox" type="HBoxContainer" parent="VBox/Content/VBox/StatsGrid/WeightRow"]
+layout_mode = 2
+
+[node name="WeightLabel" type="Label" parent="VBox/Content/VBox/StatsGrid/WeightRow/WeightHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 10
+text = "DISTRIBUIÇÃO DE PESO"
+
+[node name="WeightVal" type="Label" parent="VBox/Content/VBox/StatsGrid/WeightRow/WeightHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.2, 0.35, 1)
+theme_override_font_sizes/font_size = 10
+text = "1200 KG // 48:52 REAR"
+
+[node name="WeightBar" type="ProgressBar" parent="VBox/Content/VBox/StatsGrid/WeightRow"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+value = 84.0
+show_percentage = false
+
+[node name="TelemetryFooter" type="Label" parent="VBox/Content/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.58, 0.68, 1)
+theme_override_font_sizes/font_size = 10
+text = "SUSPENSÃO: 4X RAYCAST INDEPENDENTE /// FÍSICA: PACEJKA MAGIC FORMULA /// GODOT JOLT ACTIVE"
+
+[node name="BottomRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnRev" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(170, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+text = "[ ACELERAR MOTOR ]"
+
+[node name="Spacer" type="Control" parent="VBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnClose" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(170, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+text = "[ RETORNAR AO MENU ]"

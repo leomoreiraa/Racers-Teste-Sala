@@ -1,0 +1,76 @@
+[gd_scene format=3 uid="uid://dy3l4nak7q1x2"]
+
+[ext_resource type="Script" path="res://scenes/menu/components/quit_dialog.gd" id="1_quit"]
+[ext_resource type="Script" path="res://scenes/menu/components/hazard_stripes.gd" id="2_hazard"]
+
+[node name="QuitDialog" type="PanelContainer"]
+custom_minimum_size = Vector2(520, 260)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -130.0
+offset_right = 260.0
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_quit")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderBar" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/HeaderBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
+theme_override_font_sizes/font_size = 18
+text = "// CORTE DE IGNIÇÃO // CONFIRMAÇÃO"
+
+[node name="HazardStripes" type="Control" parent="VBox/HeaderBar"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+script = ExtResource("2_hazard")
+stripe_color_2 = Color(1, 0.2, 0.2, 0.9)
+stripe_width = 12.0
+stripe_gap = 10.0
+angle_degrees = 45.0
+scroll_speed = 30.0
+
+[node name="Content" type="MarginContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="Message" type="Label" parent="VBox/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.94, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "DESEJA REALMENTE CORTAR A IGNIÇÃO DO MOTOR E SAIR DO JOGO?\nTODO O PROGRESSO DA SESSÃO ATUAL FOI SINCRONIZADO."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BtnCancel" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "[ MANTER MOTOR LIGADO ]"
+
+[node name="BtnConfirm" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.25, 0.25, 1)
+text = "[ DESLIGAR IGNIÇÃO // SAIR ]"

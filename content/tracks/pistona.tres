@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackData" format=3 uid="uid://dhgqga84yh0ru"]
+
+[ext_resource type="Script" uid="uid://cvjxmwwtci8f7" path="res://scripts/data/track_data.gd" id="1_3jcln"]
+
+[resource]
+script = ExtResource("1_3jcln")
+track_id = "pistona"
+display_name = "PISTONA"
+description = "PISTA MODULAR POR LINHA (BEZIER)"
+sort_order = 20
+scene_path = "res://content/tracks/pistona.tscn"

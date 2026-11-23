@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackData" format=3 uid="uid://5m4o6xxk73o6"]
+
+[ext_resource type="Script" uid="uid://cvjxmwwtci8f7" path="res://scripts/data/track_data.gd" id="1_6byer"]
+
+[resource]
+script = ExtResource("1_6byer")
+track_id = "pista_teste"
+display_name = "PISTA-TESTE"
+description = "PISTA MODULAR POR LINHA (BEZIER)"
+sort_order = 20
+scene_path = "res://content/tracks/pista_teste.tscn"

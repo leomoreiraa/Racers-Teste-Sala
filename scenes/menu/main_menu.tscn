@@ -1,0 +1,356 @@
+[gd_scene load_steps=15 format=3 uid="uid://cb5k3m7rav1x4"]
+
+[ext_resource type="Script" path="res://scenes/menu/main_menu.gd" id="1_menu"]
+[ext_resource type="Shader" path="res://shaders/crt_scanline.gdshader" id="2_crt_shader"]
+[ext_resource type="Script" path="res://scenes/menu/components/hazard_stripes.gd" id="3_hazard"]
+[ext_resource type="Script" path="res://scenes/menu/components/underground_button.gd" id="4_button"]
+[ext_resource type="Script" path="res://scenes/menu/components/tachometer_hud.gd" id="5_tacho"]
+[ext_resource type="Script" path="res://scenes/menu/components/underground_ticker.gd" id="6_ticker"]
+[ext_resource type="PackedScene" path="res://scenes/menu/components/settings_dialog.tscn" id="7_settings"]
+[ext_resource type="PackedScene" path="res://scenes/menu/components/credits_dialog.tscn" id="8_credits"]
+[ext_resource type="PackedScene" path="res://scenes/menu/components/quit_dialog.tscn" id="9_quit"]
+[ext_resource type="PackedScene" path="res://scenes/menu/garage_scene.tscn" id="10_garage"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.04, 0.02, 0.08, 0.65)
+border_width_left = 2
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0, 0.92, 1, 0.75)
+corner_radius_top_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paintbar"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.04, 0.025, 0.09, 0.92)
+border_width_left = 3
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0, 0.92, 1, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt_shader")
+shader_parameter/enabled = true
+shader_parameter/scanline_count = 360.0
+shader_parameter/scanline_intensity = 0.08
+shader_parameter/vignette_intensity = 0.3
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="GarageViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+mouse_filter = 1
+
+[node name="SubViewport" type="SubViewport" parent="GarageViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="GarageScene" parent="GarageViewportContainer/SubViewport" instance=ExtResource("10_garage")]
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 36
+
+[node name="MainHBox" type="HBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 28
+
+[node name="LeftVBox" type="VBoxContainer" parent="MarginContainer/MainHBox"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderContainer" type="VBoxContainer" parent="MarginContainer/MainHBox/LeftVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TopStatusLine" type="HBoxContainer" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer"]
+layout_mode = 2
+
+[node name="StatusTag" type="Label" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer/TopStatusLine"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ ŠKODA 110 SS // FERAT VAMPIRE ]"
+
+[node name="Spacer" type="Control" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer/TopStatusLine"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HeatTag" type="Label" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer/TopStatusLine"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.22, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ 3D GARAGE // SHOWROOM ]"
+
+[node name="MainTitle" type="Label" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 1, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.16, 0.62, 0.8)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 38
+text = "DRIFT // RACERS"
+
+[node name="SubTitle" type="Label" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 11
+text = "UNDERGROUND GARAGE & CUSTOM WORKSHOP"
+
+[node name="HazardStripes" type="Control" parent="MarginContainer/MainHBox/LeftVBox/HeaderContainer"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("3_hazard")
+stripe_color_1 = Color(0.03, 0.02, 0.07, 1)
+stripe_color_2 = Color(1, 0.16, 0.62, 0.85)
+stripe_width = 12.0
+stripe_gap = 10.0
+angle_degrees = 45.0
+scroll_speed = 35.0
+
+[node name="ButtonsList" type="VBoxContainer" parent="MarginContainer/MainHBox/LeftVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BtnStart" type="Control" parent="MarginContainer/MainHBox/LeftVBox/ButtonsList"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+script = ExtResource("4_button")
+number_prefix = "// 01"
+title_text = "INICIAR CORRIDA"
+subtitle_text = "[ ESCOLHER CIRCUITO // ABRIR PORTÃO ]"
+accent_color = Color(0.83, 1, 0, 1)
+
+[node name="BtnGarage" type="Control" parent="MarginContainer/MainHBox/LeftVBox/ButtonsList"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+script = ExtResource("4_button")
+number_prefix = "// 02"
+title_text = "PINTURA & COR"
+subtitle_text = "[ PALETA DE CORES // ÂNGULOS ]"
+accent_color = Color(0, 0.94, 1, 1)
+
+[node name="BtnHeadlights" type="Control" parent="MarginContainer/MainHBox/LeftVBox/ButtonsList"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+script = ExtResource("4_button")
+number_prefix = "// 03"
+title_text = "FARÓIS [L]"
+subtitle_text = "[ ALTERNAR FARÓIS ON/OFF ]"
+accent_color = Color(1, 0.85, 0.15, 1)
+
+[node name="BtnRev" type="Control" parent="MarginContainer/MainHBox/LeftVBox/ButtonsList"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+script = ExtResource("4_button")
+number_prefix = "// 04"
+title_text = "ACELERAR MOTOR"
+subtitle_text = "[ ESPAÇO: TORQUE & FOGO ]"
+accent_color = Color(1, 0.35, 0.1, 1)
+
+[node name="BtnSettings" type="Control" parent="MarginContainer/MainHBox/LeftVBox/ButtonsList"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+script = ExtResource("4_button")
+number_prefix = "// 05"
+title_text = "CONFIGURAÇÕES"
+subtitle_text = "[ ÁUDIO, VÍDEO & SCANLINES CRT ]"
+accent_color = Color(1, 0.16, 0.62, 1)
+
+[node name="BtnQuit" type="Control" parent="MarginContainer/MainHBox/LeftVBox/ButtonsList"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+script = ExtResource("4_button")
+number_prefix = "// 06"
+title_text = "SAIR DO JOGO"
+subtitle_text = "[ ENCERRAR SESSÃO NO DESKTOP ]"
+accent_color = Color(1, 0.22, 0.28, 1)
+
+[node name="LeftFooter" type="VBoxContainer" parent="MarginContainer/MainHBox/LeftVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="EngineTag" type="Label" parent="MarginContainer/MainHBox/LeftVBox/LeftFooter"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.58, 0.72, 0.85)
+theme_override_font_sizes/font_size = 10
+text = "GODOT 4.7.2 // JOLT VEHICLE PHYSICS // RWD TOUGE SPEC"
+
+[node name="CenterArea" type="VBoxContainer" parent="MarginContainer/MainHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TopSpacer" type="Control" parent="MarginContainer/MainHBox/CenterArea"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ControlsHintBox" type="PanelContainer" parent="MarginContainer/MainHBox/CenterArea"]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
+
+[node name="HintLabel" type="Label" parent="MarginContainer/MainHBox/CenterArea/ControlsHintBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.94, 1, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "INTERAÇÃO 3D: [ARRASTE O MOUSE PARA GIRAR 360°] | [SCROLL: ZOOM] | [CLIQUE NO CARRO: ACELERAR]"
+
+[node name="RightVBox" type="VBoxContainer" parent="MarginContainer/MainHBox"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="MidSpacer" type="Control" parent="MarginContainer/MainHBox/RightVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomTachoRow" type="HBoxContainer" parent="MarginContainer/MainHBox/RightVBox"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 2
+
+[node name="TachometerHUD" type="Control" parent="MarginContainer/MainHBox/RightVBox/BottomTachoRow"]
+custom_minimum_size = Vector2(300, 300)
+layout_mode = 2
+script = ExtResource("5_tacho")
+
+[node name="FloatingPaintBar" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(820, 95)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -410.0
+offset_top = -140.0
+offset_right = 410.0
+offset_bottom = -45.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_paintbar")
+
+[node name="VBox" type="VBoxContainer" parent="FloatingPaintBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ColorsRow" type="HBoxContainer" parent="FloatingPaintBar/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="FloatingPaintBar/VBox/ColorsRow"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "// PALETA DE CORES:"
+
+[node name="ColorsHBox" type="HBoxContainer" parent="FloatingPaintBar/VBox/ColorsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ViewsRow" type="HBoxContainer" parent="FloatingPaintBar/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="FloatingPaintBar/VBox/ViewsRow"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.16, 0.62, 1)
+theme_override_font_sizes/font_size = 11
+text = "// CÂMERA DE INSPEÇÃO:"
+
+[node name="ViewsHBox" type="HBoxContainer" parent="FloatingPaintBar/VBox/ViewsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BtnClosePaint" type="Button" parent="FloatingPaintBar/VBox/ViewsRow"]
+custom_minimum_size = Vector2(110, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.3, 0.35, 1)
+theme_override_font_sizes/font_size = 10
+text = "[ FECHAR PAINEL ]"
+
+[node name="BottomTickerBar" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("6_ticker")
+
+[node name="Modals" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="SettingsDialog" parent="Modals" instance=ExtResource("7_settings")]
+visible = false
+
+[node name="CreditsDialog" parent="Modals" instance=ExtResource("8_credits")]
+visible = false
+
+[node name="QuitDialog" parent="Modals" instance=ExtResource("9_quit")]
+visible = false
+
+[node name="CrtOverlay" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_crt")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

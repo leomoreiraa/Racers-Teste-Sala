@@ -1,0 +1,162 @@
+[gd_scene format=3 uid="uid://b8h3n7k2m5p1v"]
+
+[ext_resource type="Script" path="res://scenes/menu/components/credits_dialog.gd" id="1_credits"]
+[ext_resource type="Script" path="res://scenes/menu/components/hazard_stripes.gd" id="2_hazard"]
+
+[node name="CreditsDialog" type="PanelContainer"]
+custom_minimum_size = Vector2(580, 420)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -290.0
+offset_top = -210.0
+offset_right = 290.0
+offset_bottom = 210.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_credits")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderBar" type="VBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox/HeaderBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.25, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+text = "// FICHA POLICIAL & CRÉDITOS // DOSSIÊ DA TRIPULAÇÃO"
+
+[node name="HazardStripes" type="Control" parent="VBox/HeaderBar"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+script = ExtResource("2_hazard")
+stripe_color_2 = Color(1, 0.25, 0.35, 0.9)
+stripe_width = 12.0
+stripe_gap = 10.0
+angle_degrees = 45.0
+scroll_speed = 20.0
+
+[node name="Content" type="MarginContainer" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="VBox/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LabelDossier" type="Label" parent="VBox/Content/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 12
+text = "DEPARTAMENTO DE TRÂNSITO // DIVISÃO DE OPERAÇÕES ESPECIAIS"
+
+[node name="HSeparator" type="HSeparator" parent="VBox/Content/VBox"]
+layout_mode = 2
+
+[node name="Grid" type="GridContainer" parent="VBox/Content/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="L1" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "PROJETO:"
+
+[node name="V1" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "RACERS: OUTLAW SPEC"
+
+[node name="L2" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "MOTOR GRÁFICO:"
+
+[node name="V2" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "GODOT ENGINE 4.7 (FORWARD+)"
+
+[node name="L3" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "SISTEMA DE FÍSICA:"
+
+[node name="V3" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "JOLT PHYSICS 3D"
+
+[node name="L4" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "DESIGN & PROGRAMAÇÃO:"
+
+[node name="V4" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.83, 1, 0, 1)
+theme_override_font_sizes/font_size = 12
+text = "LEONA & ANTIGRAVITY ENGINE ARCHITECTURE"
+
+[node name="L5" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "ENGENHARIA DE ÁUDIO:"
+
+[node name="V5" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "SINTETIZADOR PROCEDURAL DSP INTEGRADO"
+
+[node name="L6" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "STATUS DE SEGURANÇA:"
+
+[node name="V6" type="Label" parent="VBox/Content/VBox/Grid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.25, 0.35, 1)
+theme_override_font_sizes/font_size = 12
+text = "CÓDIGO VERMELHO // MANDADO DE BUSCA EXPEDIDO"
+
+[node name="Notice" type="Label" parent="VBox/Content/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.55, 0.65, 1)
+theme_override_font_sizes/font_size = 10
+text = "QUALQUER SEMELHANÇA COM CORREDORES REAIS OU PERSEGUIÇÕES É MERA COINCIDÊNCIA."
+
+[node name="BottomRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="VBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnClose" type="Button" parent="VBox/BottomRow"]
+custom_minimum_size = Vector2(180, 38)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.25, 0.35, 1)
+text = "[ FECHAR DOSSIÊ ]"

@@ -1,0 +1,184 @@
+[gd_scene load_steps=11 format=3 uid="uid://c8w4n2m7p5k1v"]
+
+[ext_resource type="Script" path="res://scenes/car/drift_car.gd" id="1_car"]
+[ext_resource type="Shader" path="res://shaders/toon_car.gdshader" id="2_toon"]
+[ext_resource type="Shader" path="res://shaders/toon_outline.gdshader" id="3_outline"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chassis"]
+size = Vector3(1.56, 0.72, 4.05)
+
+[sub_resource type="Gradient" id="Gradient_halftone_dot"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pattern"]
+gradient = SubResource("Gradient_halftone_dot")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.95, 0.05)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outline"]
+render_priority = 0
+shader = ExtResource("3_outline")
+shader_parameter/outline_color = Color(0.01, 0.01, 0.02, 1)
+shader_parameter/outline_width = 0.008
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_toon_base"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_outline")
+shader = ExtResource("2_toon")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/use_stepped = true
+shader_parameter/steps = 3.0
+shader_parameter/step_smoothness = 0.08
+shader_parameter/shadow_tint = Color(0.32, 0.04, 0.48, 1)
+shader_parameter/shadow_tint_amount = 0.8
+shader_parameter/specular = 0.75
+shader_parameter/normal_strength = 0.4
+shader_parameter/use_rim = true
+shader_parameter/rim_color = Color(0, 0.96, 1, 1)
+shader_parameter/rim_amount = 2.4
+shader_parameter/rim_smoothness = 0.14
+shader_parameter/rim_mask_shadow = 0.85
+shader_parameter/rim_blend = 0.65
+shader_parameter/use_pattern = false
+shader_parameter/pattern_texture = SubResource("GradientTexture2D_pattern")
+shader_parameter/pattern_uv_mode = 2
+shader_parameter/pattern_tiling = 7.0
+shader_parameter/pattern_amount = 0.45
+shader_parameter/pattern_smoothness = 0.05
+shader_parameter/pattern_blend = 0.75
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_smoke"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_outline")
+shader = ExtResource("2_toon")
+shader_parameter/albedo_color = Color(0.98, 0.85, 0.96, 1)
+shader_parameter/use_stepped = true
+shader_parameter/steps = 3.0
+shader_parameter/step_smoothness = 0.12
+shader_parameter/shadow_tint = Color(0.42, 0.12, 0.58, 1)
+shader_parameter/shadow_tint_amount = 0.78
+shader_parameter/specular = 0.0
+shader_parameter/normal_strength = 0.0
+shader_parameter/use_rim = true
+shader_parameter/rim_color = Color(0, 0.96, 1, 1)
+shader_parameter/rim_amount = 2.2
+shader_parameter/rim_smoothness = 0.15
+shader_parameter/rim_mask_shadow = 1.0
+shader_parameter/rim_blend = 0.6
+shader_parameter/use_pattern = false
+shader_parameter/pattern_texture = SubResource("GradientTexture2D_pattern")
+shader_parameter/pattern_uv_mode = 2
+shader_parameter/pattern_tiling = 7.0
+shader_parameter/pattern_amount = 0.45
+shader_parameter/pattern_smoothness = 0.05
+shader_parameter/pattern_blend = 0.75
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_smoke_fast"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.88, 0.89, 0.92, 0.55)
+
+[sub_resource type="SphereMesh" id="SphereMesh_smoke"]
+material = SubResource("StandardMaterial3D_smoke_fast")
+radius = 0.28
+height = 0.56
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Curve" id="Curve_smoke_scale"]
+_data = [Vector2(0, 0.35), 0.0, 2.2, 0, 0, Vector2(0.65, 1.35), 0.8, 0.8, 0, 0, Vector2(1, 0), -3.5, 0.0, 0, 0]
+point_count = 3
+
+[node name="DriftCar" type="RigidBody3D"]
+mass = 1200.0
+script = ExtResource("1_car")
+suspension_rest_dist = 0.35
+wheel_radius = 0.293
+base_toon_material = SubResource("ShaderMaterial_toon_base")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+shape = SubResource("BoxShape3D_chassis")
+
+[node name="VisualChassis" type="Node3D" parent="."]
+
+[node name="Wheels" type="Node3D" parent="."]
+
+[node name="WheelFL" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.655, 0.566, -1.25)
+target_position = Vector3(0, -0.643, 0)
+
+[node name="WheelVisual" type="Node3D" parent="Wheels/WheelFL"]
+
+[node name="SpinPivot" type="Node3D" parent="Wheels/WheelFL/WheelVisual"]
+
+[node name="WheelFR" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.655, 0.566, -1.25)
+target_position = Vector3(0, -0.643, 0)
+
+[node name="WheelVisual" type="Node3D" parent="Wheels/WheelFR"]
+
+[node name="SpinPivot" type="Node3D" parent="Wheels/WheelFR/WheelVisual"]
+
+[node name="WheelRL" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.566, 1.25)
+target_position = Vector3(0, -0.643, 0)
+
+[node name="WheelVisual" type="Node3D" parent="Wheels/WheelRL"]
+
+[node name="SpinPivot" type="Node3D" parent="Wheels/WheelRL/WheelVisual"]
+
+[node name="WheelRR" type="RayCast3D" parent="Wheels"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.566, 1.25)
+target_position = Vector3(0, -0.643, 0)
+
+[node name="WheelVisual" type="Node3D" parent="Wheels/WheelRR"]
+
+[node name="SpinPivot" type="Node3D" parent="Wheels/WheelRR/WheelVisual"]
+
+[node name="SmokeParticles" type="Node3D" parent="."]
+
+[node name="SmokeRL" type="CPUParticles3D" parent="SmokeParticles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.12, 1.35)
+emitting = false
+amount = 16
+lifetime = 0.95
+randomness = 0.35
+local_coords = false
+mesh = SubResource("SphereMesh_smoke")
+emission_shape = 1
+emission_sphere_radius = 0.18
+direction = Vector3(0, 0.45, 1)
+spread = 32.0
+gravity = Vector3(0, 0.85, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 3.2
+damping_min = 1.5
+damping_max = 2.8
+scale_amount_min = 0.75
+scale_amount_max = 1.45
+scale_amount_curve = SubResource("Curve_smoke_scale")
+
+[node name="SmokeRR" type="CPUParticles3D" parent="SmokeParticles"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.12, 1.35)
+emitting = false
+amount = 16
+lifetime = 0.95
+randomness = 0.35
+local_coords = false
+mesh = SubResource("SphereMesh_smoke")
+emission_shape = 1
+emission_sphere_radius = 0.18
+direction = Vector3(0, 0.45, 1)
+spread = 32.0
+gravity = Vector3(0, 0.85, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 3.2
+damping_min = 1.5
+damping_max = 2.8
+scale_amount_min = 0.75
+scale_amount_max = 1.45
+scale_amount_curve = SubResource("Curve_smoke_scale")

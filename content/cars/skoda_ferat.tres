@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/car_data.gd" id="1_car_data"]
+
+[resource]
+script = ExtResource("1_car_data")
+car_id = "skoda_ferat"
+display_name = "SKODA 110 FERAT"
+subtitle = "RWD DRIFT LEGEND"
+description = "O clássico Škoda 110 Super Sport preparado para drift de rua com tração traseira e Toon Shader."
+default_paint_color = Color(0.85, 0.08, 0.12, 1)
+model_path = "res://assets/skoda_ferat/scene.gltf"
+model_scale = 1.0
+model_rotation_y_deg = 180.0
+model_offset = Vector3(0, 0, 0)
+apply_toon_shader = true
+toon_rim_color = Color(0, 0.96, 1, 1)
+auto_detect_wheels = true
+explicit_wheel_nodes = PackedStringArray("Object_9", "Object_13", "Object_38", "Object_43")
+explicit_paint_nodes = PackedStringArray("Object_16", "Object_22", "Object_29", "Object_45")
+explicit_accent_nodes = PackedStringArray("Object_17", "Object_30", "Object_46")
+explicit_glass_nodes = PackedStringArray("Object_33", "Object_50")
+use_procedural_wheel_fallback = true
+wheel_visual_scale = 1.0
+flip_left_wheels = true
+wheel_radius = 0.293
+wheel_front_z = -1.25
+wheel_rear_z = 1.25
+wheel_track_x = 0.655
+wheel_mount_y = 0.566
+chassis_collision_size = Vector3(1.56, 0.72, 4.05)
+chassis_collision_offset_y = 0.62
+handling_preset = 0
+mass_kg = 1200.0
+top_speed_kmh = 210.0
+max_engine_force = 11500.0
+clutch_kick_boost = 1.45
+max_brake_force = 9500.0
+reverse_force = 6500.0
+max_steer_angle_deg = 42.0
+steer_speed = 7.5
+caster_self_align = 0.68
+front_tire_grip = 1.48
+rear_tire_grip_base = 1.38
+rear_tire_grip_drifting = 0.48
+drift_yaw_stability = 2200.0
+suspension_rest_dist = 0.35
+spring_stiffness = 38000.0
+spring_damper_bump = 4200.0
+spring_damper_rebound = 3600.0
+smoke_color = Color(0.98, 0.85, 0.96, 1)
+exhaust_offset = Vector3(0, 0.25, 2)
