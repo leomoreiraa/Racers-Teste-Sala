@@ -19,6 +19,10 @@ extends RigidBody3D
 			apply_car_data(car_data)
 ## Se ligado, carrega automaticamente o carro e a cor escolhidos na Garagem ao iniciar o jogo.
 @export var use_selected_car_from_garage: bool = true
+## Se ligado, este carro é controlado por IA (Bot de Corrida) ou Piloto Automático pós-corrida.
+@export var ai_controlled: bool = false
+## Se ligado, preserva `active_paint_color` em vez de sobrescrever com `default_paint_color` do CarData.
+@export var use_custom_paint_color: bool = false
 ## Mostra seta azul da frente (-Z) e posição das rodas no Editor da Godot para ajudar no alinhamento.
 @export var show_editor_guides: bool = true:
 	set(value):
@@ -82,6 +86,15 @@ var brake_input: float = 0.0
 var handbrake_input: bool = false
 var clutch_kick_input: bool = false
 
+# Controles externos (IA / Bot / Largada travada)
+var controls_locked: bool = false
+var ai_steer_input: float = 0.0
+var ai_throttle_input: float = 0.0
+var ai_brake_input: float = 0.0
+var ai_handbrake_input: bool = false
+var ai_clutch_kick_input: bool = false
+var ai_reverse_input: bool = false
+
 # Boost de placas da pista (BoostPad) e aderência de clima (Chuva)
 var external_boost_timer: float = 0.0
 var external_boost_mult: float = 1.0
@@ -138,19 +151,21 @@ func _ready() -> void:
 	angular_damp = 0.6
 	continuous_cd = true
 	spawn_transform = global_transform
+	add_to_group("race_car")
 	
 	# Decide qual CarData carregar em jogo
 	var chosen_data: CarData = car_data
 	var chosen_paint: Color = active_paint_color
 	var registry := get_node_or_null("/root/GameRegistry")
-	if use_selected_car_from_garage and registry and registry.selected_car != null:
+	if use_selected_car_from_garage and not ai_controlled and registry and registry.selected_car != null:
 		chosen_data = registry.selected_car
 		chosen_paint = registry.selected_paint_color
 	elif chosen_data != null:
-		chosen_paint = chosen_data.default_paint_color
+		if not use_custom_paint_color:
+			chosen_paint = chosen_data.default_paint_color
 	else:
 		chosen_data = _load_default_car_data()
-		if chosen_data:
+		if chosen_data and not use_custom_paint_color:
 			chosen_paint = chosen_data.default_paint_color
 			
 	active_paint_color = chosen_paint
@@ -354,7 +369,7 @@ func reset_car() -> void:
 	external_boost_mult = 1.0
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or ai_controlled or controls_locked:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -397,9 +412,36 @@ func _get_gear_max_speed_mps(gear_idx: int) -> float:
 	return maxf(max_wheel_rad_per_sec * wheel_radius, 5.0)
 
 func _read_inputs() -> void:
+	if ai_controlled:
+		if controls_locked:
+			player_steer_input = 0.0
+			throttle_input = ai_throttle_input
+			brake_input = 1.0
+			handbrake_input = true
+			clutch_kick_input = false
+			is_reversing = false
+			return
+		player_steer_input = clampf(ai_steer_input, -1.0, 1.0)
+		handbrake_input = ai_handbrake_input
+		clutch_kick_input = ai_clutch_kick_input
+		is_reversing = ai_reverse_input
+		throttle_input = clampf(ai_throttle_input, 0.0, 1.0)
+		brake_input = clampf(ai_brake_input, 0.0, 1.0)
+		return
+
 	var fwd: float = 0.0
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP) or Input.is_action_pressed("ui_up"):
 		fwd += 1.0
+	
+	if controls_locked:
+		# Na contagem regressiva (3-2-1), permite acelerar o motor em ponto morto enquanto segura o carro no grid!
+		player_steer_input = 0.0
+		throttle_input = fwd
+		brake_input = 1.0
+		handbrake_input = true
+		clutch_kick_input = false
+		is_reversing = false
+		return
 	
 	var bwd: float = 0.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN) or Input.is_action_pressed("ui_down"):
@@ -609,6 +651,11 @@ func _process_single_wheel(ray: RayCast3D, steer_angle: float, is_rear_rwd: bool
 	apply_force(wheel_right * final_lat_force_mag, tire_force_pos)
 	
 	var long_force_mag: float = 0.0
+	
+	if controls_locked:
+		long_force_mag = -v_long * 6000.0
+		apply_force(wheel_forward * long_force_mag, tire_force_pos)
+		return
 	
 	if is_rear_rwd:
 		if handbrake_input:

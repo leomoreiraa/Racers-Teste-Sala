@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TrackData" format=3 uid="uid://dryholtjwdwkl"]
+
+[ext_resource type="Script" uid="uid://cvjxmwwtci8f7" path="res://scripts/data/track_data.gd" id="1_7ubuu"]
+
+[resource]
+script = ExtResource("1_7ubuu")
+track_id = "legal"
+display_name = "LEGAL"
+description = "PISTA CRIADA DO ZERO POR LINHA"
+accent_color = Color(0.084228516, 0.25863108, 0.26953125, 1)
+sort_order = 20
+scene_path = "res://content/tracks/legal.tscn"

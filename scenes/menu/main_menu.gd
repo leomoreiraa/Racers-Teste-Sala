@@ -42,11 +42,17 @@ var tab_buttons: Array[Button] = []
 var tab_pages: Array[Control] = []
 var quit_overlay: ColorRect = null
 
-# Header PI Badge
+# Header PI Badge & Profile
 var lbl_hdr_class: Label = null
 var lbl_hdr_pi: Label = null
 var lbl_hdr_car: Label = null
+var lbl_hdr_profile: Label = null
 var class_box_style: StyleBoxFlat = null
+
+# Race Setup Buttons (Bots & Dificuldade na aba CORRIDA)
+var bot_count_buttons: Array[Button] = []
+var bot_diff_buttons: Array[Button] = []
+var lan_panel: LanLobbyPanel = null
 
 # Garage Spec Labels/Bars
 var lbl_g_name: Label = null
@@ -67,12 +73,16 @@ var chk_vsync: CheckBox
 var chk_cartoon: CheckBox
 
 func _ready() -> void:
+	Engine.time_scale = 1.0
+	get_tree().paused = false
 	_init_sound_manager()
 	_hide_legacy_ui()
 	_build_forza_ui()
 	_setup_garage_integration()
 	_refresh_car_info()
-	_switch_tab(0)
+	var reg := get_node_or_null("/root/GameRegistry")
+	var start_tab: int = reg.consume_initial_menu_tab() if (reg and reg.has_method("consume_initial_menu_tab")) else 0
+	_switch_tab(start_tab)
 
 func _hide_legacy_ui() -> void:
 	for n in [legacy_margin, legacy_ticker, legacy_paint_bar, dialog_settings, dialog_credits, dialog_quit]:
@@ -135,7 +145,7 @@ func _build_forza_ui() -> void:
 	# 1. BARRA SUPERIOR FORZA (LOGO + ABAS + BADGE PI DO CARRO)
 	root_vb.add_child(_build_forza_topbar())
 	
-	# 2. CONTAINER DAS 4 PÁGINAS (INÍCIO | CORRIDA | GARAGEM | CONFIGURAÇÕES)
+	# 2. CONTAINER DAS 5 PÁGINAS (INÍCIO | CORRIDA | LAN LOCAL | GARAGEM | CONFIGURAÇÕES)
 	var pages_holder := Control.new()
 	pages_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pages_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -143,9 +153,11 @@ func _build_forza_ui() -> void:
 	
 	var p_home := _build_page_home()
 	var p_race := _build_page_race()
+	lan_panel = LanLobbyPanel.new()
+	lan_panel.open_garage_requested.connect(func(): _switch_tab(3))
 	var p_garage := _build_page_garage()
 	var p_settings := _build_page_settings()
-	tab_pages = [p_home, p_race, p_garage, p_settings]
+	tab_pages = [p_home, p_race, lan_panel, p_garage, p_settings]
 	for p in tab_pages:
 		p.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pages_holder.add_child(p)
@@ -205,6 +217,7 @@ func _build_forza_topbar() -> PanelContainer:
 	var tab_defs := [
 		{"label": "INÍCIO", "icon": "play"},
 		{"label": "CORRIDA", "icon": "flag"},
+		{"label": "LAN LOCAL", "icon": "car"},
 		{"label": "GARAGEM", "icon": "palette"},
 		{"label": "CONFIGURAÇÕES", "icon": "settings"}
 	]
@@ -234,10 +247,20 @@ func _build_forza_topbar() -> PanelContainer:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(sp)
 	
-	# Forza Car Class & PI Badge (ex: [S1 | 842] SKODA 110 FERAT)
+	# Forza Profile (Nível + Créditos) & Car Class / PI Badge
 	var pi_hb := HBoxContainer.new()
-	pi_hb.add_theme_constant_override("separation", 10)
+	pi_hb.add_theme_constant_override("separation", 12)
 	hb.add_child(pi_hb)
+	
+	lbl_hdr_profile = Label.new()
+	UIThemeHelper.style_label(lbl_hdr_profile, 12, Color(1.0, 0.84, 0.22), true)
+	pi_hb.add_child(lbl_hdr_profile)
+	
+	var sep_v := ColorRect.new()
+	sep_v.custom_minimum_size = Vector2(1, 20)
+	sep_v.color = Color(1, 1, 1, 0.2)
+	sep_v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pi_hb.add_child(sep_v)
 	
 	lbl_hdr_car = Label.new()
 	UIThemeHelper.style_label(lbl_hdr_car, 13, Color.WHITE, true)
@@ -296,17 +319,30 @@ func _build_page_home() -> Control:
 	# HERO TILE 1: INICIAR CORRIDA (Forza Coral destaque total!)
 	var hero_play := _make_forza_tile(
 		"INICIAR CORRIDA",
-		"ESCOLHER CIRCUITO & ARRANCAR",
+		"SOLO & BOTS  •  ESCOLHER CIRCUITO",
 		"flag",
 		FORZA_CORAL,
 		true
 	)
 	hero_play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hero_play.size_flags_stretch_ratio = 1.6
+	hero_play.size_flags_stretch_ratio = 1.45
 	hero_play.pressed.connect(func(): _switch_tab(1))
 	tiles_hb.add_child(hero_play)
 	
-	# TILE 2: GARAGEM & PINTURA
+	# TILE 2: MULTIPLAYER LAN LOCAL (ATÉ 12 JOGADORES!)
+	var tile_lan := _make_forza_tile(
+		"LAN LOCAL",
+		"ATÉ 12 JOGADORES NA REDE",
+		"car",
+		UIThemeHelper.COL_ACCENT_LIME,
+		false
+	)
+	tile_lan.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile_lan.size_flags_stretch_ratio = 1.05
+	tile_lan.pressed.connect(func(): _switch_tab(2))
+	tiles_hb.add_child(tile_lan)
+	
+	# TILE 3: GARAGEM & PINTURA
 	var tile_garage := _make_forza_tile(
 		"GARAGEM",
 		"CARROS, PINTURA & CÂMERAS",
@@ -315,8 +351,8 @@ func _build_page_home() -> Control:
 		false
 	)
 	tile_garage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tile_garage.size_flags_stretch_ratio = 1.15
-	tile_garage.pressed.connect(func(): _switch_tab(2))
+	tile_garage.size_flags_stretch_ratio = 1.05
+	tile_garage.pressed.connect(func(): _switch_tab(3))
 	tiles_hb.add_child(tile_garage)
 	
 	# COLUNA DIREITA DE MINI-TILES (TROCAR CARRO + SHOWROOM + CONFIG)
@@ -359,16 +395,95 @@ func _build_page_home() -> Control:
 	return page
 
 # ==============================================================================
-# PÁGINA 1: CORRIDA (GRADE FORZA DE EVENTOS / CIRCUITOS)
+# PÁGINA 1: CORRIDA (GRADE FORZA DE EVENTOS / CIRCUITOS + CONFIGURAÇÃO DE BOTS)
 # ==============================================================================
 func _build_page_race() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 14)
 	
+	# Cabeçalho + Barra de Configuração de Bots & Dificuldade estilo Forza!
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 16)
+	page.add_child(top_bar)
+	
 	var hdr := Label.new()
 	hdr.text = "EVENTOS & CIRCUITOS DISPONÍVEIS"
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIThemeHelper.style_label(hdr, 20, Color.WHITE, true)
-	page.add_child(hdr)
+	top_bar.add_child(hdr)
+	
+	var cfg_panel := PanelContainer.new()
+	cfg_panel.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(Color(1, 1, 1, 0.16), false, 8, 14, 8))
+	top_bar.add_child(cfg_panel)
+	
+	var cfg_hb := HBoxContainer.new()
+	cfg_hb.add_theme_constant_override("separation", 16)
+	cfg_panel.add_child(cfg_hb)
+	
+	# Seletor de Quantidade de Bots
+	var bots_hb := HBoxContainer.new()
+	bots_hb.add_theme_constant_override("separation", 6)
+	cfg_hb.add_child(bots_hb)
+	
+	var lbl_bots := Label.new()
+	lbl_bots.text = "BOTS:"
+	UIThemeHelper.style_label(lbl_bots, 11, UIThemeHelper.COL_TEXT_MUTED, true)
+	bots_hb.add_child(lbl_bots)
+	
+	bot_count_buttons.clear()
+	for cnt in [0, 3, 5, 7]:
+		var b := Button.new()
+		b.text = "SOLO" if cnt == 0 else "%d" % cnt
+		b.custom_minimum_size = Vector2(46 if cnt > 0 else 56, 30)
+		b.set_meta("bot_count", cnt)
+		var c_val: int = cnt
+		b.pressed.connect(func():
+			if sound_manager and sound_manager.has_method("play_toggle"):
+				sound_manager.play_toggle()
+			var reg := get_node_or_null("/root/GameRegistry")
+			if reg and reg.has_method("set_bot_count"):
+				reg.set_bot_count(c_val)
+			_refresh_bot_selector_styles()
+		)
+		bots_hb.add_child(b)
+		bot_count_buttons.append(b)
+	
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(1, 22)
+	div.color = Color(1, 1, 1, 0.18)
+	div.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cfg_hb.add_child(div)
+	
+	# Seletor de Dificuldade dos Drivatars
+	var diff_hb := HBoxContainer.new()
+	diff_hb.add_theme_constant_override("separation", 6)
+	cfg_hb.add_child(diff_hb)
+	
+	var lbl_diff := Label.new()
+	lbl_diff.text = "IA:"
+	UIThemeHelper.style_label(lbl_diff, 11, UIThemeHelper.COL_TEXT_MUTED, true)
+	diff_hb.add_child(lbl_diff)
+	
+	bot_diff_buttons.clear()
+	var diff_names := ["FÁCIL", "MÉDIO", "DIFÍCIL"]
+	for i in range(diff_names.size()):
+		var b := Button.new()
+		b.text = diff_names[i]
+		b.custom_minimum_size = Vector2(68, 30)
+		b.set_meta("bot_diff", i)
+		var d_val: int = i
+		b.pressed.connect(func():
+			if sound_manager and sound_manager.has_method("play_toggle"):
+				sound_manager.play_toggle()
+			var reg := get_node_or_null("/root/GameRegistry")
+			if reg and reg.has_method("set_bot_difficulty"):
+				reg.set_bot_difficulty(d_val)
+			_refresh_bot_selector_styles()
+		)
+		diff_hb.add_child(b)
+		bot_diff_buttons.append(b)
+	
+	_refresh_bot_selector_styles()
 	
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -401,6 +516,19 @@ func _build_page_race() -> Control:
 		hb.add_child(empty)
 		
 	return page
+
+func _refresh_bot_selector_styles() -> void:
+	var reg := get_node_or_null("/root/GameRegistry")
+	var cur_cnt: int = int(reg.bot_count) if reg else 5
+	var cur_diff: int = int(reg.bot_difficulty) if reg else 1
+	for b in bot_count_buttons:
+		var active: bool = int(b.get_meta("bot_count")) == cur_cnt
+		UIThemeHelper.style_button(b, FORZA_CORAL if active else FORZA_WHITE, active, "", true)
+		b.add_theme_font_size_override("font_size", 11)
+	for b in bot_diff_buttons:
+		var active: bool = int(b.get_meta("bot_diff")) == cur_diff
+		UIThemeHelper.style_button(b, UIThemeHelper.COL_ACCENT_CYAN if active else FORZA_WHITE, active, "", true)
+		b.add_theme_font_size_override("font_size", 11)
 
 func _build_forza_track_tile(td: TrackData) -> PanelContainer:
 	var card := PanelContainer.new()
@@ -451,7 +579,13 @@ func _build_forza_track_tile(td: TrackData) -> PanelContainer:
 	btn_go.custom_minimum_size = Vector2(0, 46)
 	UIThemeHelper.style_button(btn_go, FORZA_CORAL, true, "flag", false)
 	var target_scene := td.scene_path
-	btn_go.pressed.connect(func(): _start_race_with_garage_exit(target_scene))
+	var track_res := td
+	btn_go.pressed.connect(func():
+		var reg := get_node_or_null("/root/GameRegistry")
+		if reg:
+			reg.selected_track = track_res
+		_start_race_with_garage_exit(target_scene)
+	)
 	vb.add_child(btn_go)
 	
 	return card
@@ -545,6 +679,8 @@ func _build_page_garage() -> Control:
 		sw.pressed.connect(func():
 			if sound_manager and sound_manager.has_method("play_toggle"): sound_manager.play_toggle()
 			if garage_scene: garage_scene.set_paint_color(c)
+			var lm := get_node_or_null("/root/LanManager")
+			if lm and lm.is_lan_active: lm.sync_local_player_profile()
 		)
 		paint_hb.add_child(sw)
 		
@@ -892,11 +1028,15 @@ func _switch_tab(idx: int) -> void:
 		b.add_theme_color_override("icon_normal_color", FORZA_CORAL if active else Color(0.75, 0.80, 0.90))
 		b.add_theme_color_override("icon_hover_color", FORZA_CORAL if active else Color.WHITE)
 		
-	if idx == 2 and garage_scene:
+	if idx == 2 and lan_panel:
+		lan_panel.on_tab_activated()
+	elif lan_panel:
+		lan_panel.on_tab_deactivated()
+	if idx == 3 and garage_scene:
 		garage_scene.set_camera_mode(garage_scene.CameraMode.INSPECT)
 	elif garage_scene:
 		garage_scene.set_camera_mode(garage_scene.CameraMode.SHOWROOM)
-	if idx == 3:
+	if idx == 4:
 		_sync_settings_ui()
 
 func _refresh_car_info() -> void:
@@ -921,6 +1061,8 @@ func _refresh_car_info() -> void:
 	if class_box_style: class_box_style.bg_color = cls_col
 	if lbl_hdr_pi: lbl_hdr_pi.text = str(pi)
 	if lbl_hdr_car: lbl_hdr_car.text = c.display_name.to_upper()
+	if lbl_hdr_profile:
+		lbl_hdr_profile.text = "NVL %d  •  %d CR" % [int(registry.player_level), int(registry.player_credits)]
 	
 	if lbl_g_count: lbl_g_count.text = "GARAGEM  %02d / %02d" % [registry.selected_car_index + 1, registry.cars.size()]
 	if lbl_g_name: lbl_g_name.text = c.display_name.to_upper()
@@ -958,6 +1100,8 @@ func _on_prev_car_pressed() -> void:
 		if c and garage_scene and garage_scene.has_method("load_car"):
 			garage_scene.load_car(c)
 		_refresh_car_info()
+		var lm := get_node_or_null("/root/LanManager")
+		if lm and lm.is_lan_active: lm.sync_local_player_profile()
 
 func _on_next_car_pressed() -> void:
 	if sound_manager and sound_manager.has_method("play_click"): sound_manager.play_click()
@@ -967,6 +1111,8 @@ func _on_next_car_pressed() -> void:
 		if c and garage_scene and garage_scene.has_method("load_car"):
 			garage_scene.load_car(c)
 		_refresh_car_info()
+		var lm := get_node_or_null("/root/LanManager")
+		if lm and lm.is_lan_active: lm.sync_local_player_profile()
 
 func _on_headlights_pressed() -> void:
 	if sound_manager and sound_manager.has_method("play_toggle"): sound_manager.play_toggle()

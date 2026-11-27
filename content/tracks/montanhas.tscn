@@ -1,0 +1,195 @@
+[gd_scene format=3 uid="uid://k0vm7g0lbih2"]
+
+[ext_resource type="Script" uid="uid://bcks5ngs781l3" path="res://scripts/track/race_track_controller.gd" id="1_4lr0h"]
+[ext_resource type="Script" uid="uid://bs2n70akiah08" path="res://scripts/track/track_spline.gd" id="2_i03sn"]
+[ext_resource type="PackedScene" path="res://scenes/track_components/start_line.tscn" id="3_ovofx"]
+[ext_resource type="PackedScene" uid="uid://c8w4n2m7p5k1v" path="res://scenes/car/drift_car.tscn" id="5_reihp"]
+[ext_resource type="Shader" uid="uid://m7nnjenx8gvx" path="res://shaders/toon_outline.gdshader" id="7_6gvfr"]
+[ext_resource type="Shader" uid="uid://p78n51ir7ksq" path="res://shaders/toon_car.gdshader" id="8_tt4jw"]
+[ext_resource type="Shader" uid="uid://8h2qjkeqqdaf" path="res://shaders/purple_filter.gdshader" id="9_25lij"]
+[ext_resource type="Script" uid="uid://b5ktf3xw7j2jy" path="res://scenes/menu/components/tachometer_hud.gd" id="10_7rc75"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_real"]
+sky_top_color = Color(0.24, 0.45, 0.78, 1)
+sky_horizon_color = Color(0.68, 0.78, 0.88, 1)
+ground_bottom_color = Color(0.16, 0.19, 0.14, 1)
+ground_horizon_color = Color(0.55, 0.62, 0.66, 1)
+sun_angle_max = 18.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="Sky_spl"]
+sky_material = SubResource("ProceduralSkyMaterial_real")
+
+[sub_resource type="Environment" id="Environment_spl"]
+background_mode = 2
+sky = SubResource("Sky_spl")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.85
+ambient_light_energy = 1.05
+tonemap_mode = 3
+tonemap_exposure = 1.05
+fog_enabled = true
+fog_light_color = Color(0.7, 0.8, 0.9, 1)
+fog_density = 0.0009
+fog_sky_affect = 0.25
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(1500, 2, 1500)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.08, 0.14, 0.11, 1)
+roughness = 0.95
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("StandardMaterial3D_ground")
+size = Vector2(1500, 1500)
+
+[sub_resource type="Curve3D" id="Curve3D_4lr0h"]
+_data = {
+"points": PackedVector3Array(1.5572412, 0.8562781, 10.123676, -1.6968571, -0.93304855, -11.031323, 0, 0, 8, 0, 0, 8, 0, 0, -8, 0, 0, -24, 0, 0, 8.4, 0, 0, -8.4, 0, 0, -48, 0, 0, 8.4, 0, 0, -8.725183, 0, 0, -72, 6.1696362, 0, 6.1696362, -6.169636, 0, -6.169636, -8.786798, 0, -93.2132, 8.725183, 0, 0, -8.725183, 0, 0, -30, 0, -102, 6.1696362, 0, -6.1696362, -7.5236163, 0, 7.5236163, -51.213203, 0, -93.2132, 7.5236163, 0, -7.5236163, -7.5236163, 0, 7.5236163, -71.01219, 4.5, -73.414215, 7.5236163, 0, -7.5236163, -6.169636, 0, 6.169636, -90.81118, 9, -53.615227, 8.725183, 0, 0, -8.725183, 0, 0, -112.02438, 9, -44.82843, 6.1696362, 0, 6.1696362, -6.169636, 0, -6.169636, -133.23758, 9, -53.615227, 8.725183, 0, 0, -8.725183, 0, 0, -154.45078, 9, -62.402023, 6.1696362, 0, -6.1696362, -6.169636, 0, 6.169636, -175.66397, 9, -53.615227, 0, 0, -8.725183, 0, 0, 8.725183, -184.45078, 9, -32.402023, -6.1696362, 0, -6.1696362, 6.1696362, 0, 6.1696362, -175.66397, 9, -11.18882, -5.939697, 0, -5.939697, 7.5236163, 0, 7.5236163, -158.6934, 9, 5.781742, -7.5236163, 0, -7.5236163, 7.5236163, 0, 7.5236163, -138.89441, 13.5, 25.580732, -7.5236163, 0, -7.5236163, 6.169636, 0, 6.169636, -119.09542, 18, 45.379723, -8.725183, 0, 0, 8.725183, 0, 0, -97.88222, 18, 54.16652, -6.1696362, 0, 6.1696362, 6.169636, 0, -6.169636, -76.669014, 18, 45.379723, 0, 0, 8.725183, 0, 0, -8.725183, -67.88222, 18, 24.16652, 6.1696362, 0, 6.1696362, -6.1696362, 0, -6.1696362, -76.669014, 18, 2.9533157, 5.939697, 0, 5.939697, -5.939697, 0, -5.939697, -93.63957, 18, -14.017246, 5.939697, 0, 5.939697, -5.939697, 0, -5.939697, -110.61014, 18, -30.987808, 5.939697, 0, 5.939697, -5.939697, 0, -5.939697, -127.5807, 18, -47.95837, 5.939697, 0, 5.939697, -5.939697, 0, -5.939697, -144.55127, 18, -64.92893, 5.939697, 0, 5.939697, -5.939697, 0, -5.939697, -161.52184, 18, -81.89949, 5.939697, 0, 5.939697, -6.169636, 0, -6.169636, -178.4924, 18, -98.870056, 0, 0, 8.725183, 0, 0, -8.725183, -187.2792, 18, -120.08326, -6.1696362, 0, 6.1696362, 6.169636, 0, -6.169636, -178.4924, 18, -141.29646, -8.725183, 0, 0, 8.725183, 0, 0, -157.2792, 18, -150.08325, -6.1696362, 0, -6.1696362, 6.1696362, 0, 6.1696362, -136.06601, 18, -141.29645, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -119.09544, 18, -124.32588, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -102.12488, 18, -107.355316, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -85.15431, 18, -90.38475, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -68.18375, 18, -73.414185, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -51.213184, 18, -56.443623, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -34.242622, 18, -39.47306, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -17.27206, 18, -22.502499, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, -0.3014984, 18, -5.5319366, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, 16.669064, 18, 11.438625, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, 33.639626, 18, 28.409187, -5.939697, 0, -5.939697, 5.939697, 0, 5.939697, 50.610188, 18, 45.37975, -5.939697, 0, -5.939697, 6.169636, 0, 6.169636, 67.58075, 18, 62.35031, 0, 0, -8.725183, 0, 0, 8.725183, 76.367546, 18, 83.563515, 6.1696362, 0, -6.1696362, -6.169636, 0, 6.169636, 67.58075, 18, 104.77672, 8.725183, 0, 0, -8.725183, 0, 0, 46.367546, 18, 113.563515, 6.1696362, 0, 6.1696362, -6.169636, 0, -6.169636, 25.154343, 18, 104.77672, 0, 0, 8.725183, 0, 0, -10.64, 16.367546, 18, 83.563515, 0, 0, 10.64, 0, 0, -10.64, 16.367546, 13.5, 55.563515, 3.1193745, 2.5728693, 9.064793, -3.2302234, -2.6642978, -9.386916, 16.367546, 9, 27.563515),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 51
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_outline"]
+render_priority = 0
+shader = ExtResource("7_6gvfr")
+shader_parameter/outline_color = Color(0.01, 0.01, 0.02, 1)
+shader_parameter/outline_width = 0.008
+
+[sub_resource type="Gradient" id="Gradient_halftone_dot"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pattern"]
+gradient = SubResource("Gradient_halftone_dot")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.95, 0.05)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_toon_base"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_outline")
+shader = ExtResource("8_tt4jw")
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/use_alpha_scissor = false
+shader_parameter/alpha_scissor_threshold = 0.45
+shader_parameter/use_stepped = true
+shader_parameter/steps = 3.0
+shader_parameter/step_smoothness = 0.08
+shader_parameter/shadow_tint = Color(0.32, 0.04, 0.48, 1)
+shader_parameter/shadow_tint_amount = 0.8
+shader_parameter/specular = 0.75
+shader_parameter/normal_strength = 0.4
+shader_parameter/use_rim = true
+shader_parameter/rim_color = Color(0, 0.96, 1, 1)
+shader_parameter/rim_amount = 2.4
+shader_parameter/rim_smoothness = 0.14
+shader_parameter/rim_mask_shadow = 0.85
+shader_parameter/rim_blend = 0.65
+shader_parameter/use_pattern = false
+shader_parameter/pattern_texture = SubResource("GradientTexture2D_pattern")
+shader_parameter/pattern_uv_mode = 2
+shader_parameter/pattern_tiling = 7.0
+shader_parameter/pattern_amount = 0.45
+shader_parameter/pattern_smoothness = 0.05
+shader_parameter/pattern_blend = 0.75
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_purple"]
+shader = ExtResource("9_25lij")
+
+[node name="Montanhas" type="Node3D" unique_id=258663543]
+script = ExtResource("1_4lr0h")
+track_title = "MONTANHAS"
+time_of_day = 10.5
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=808709864]
+environment = SubResource("Environment_spl")
+
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=1468043658]
+transform = Transform3D(0.766044, -0.492404, 0.413176, 0, 0.642788, 0.766044, -0.642788, -0.586824, 0.492404, 0, 35, 0)
+light_color = Color(1, 0.97, 0.92, 1)
+light_energy = 1.35
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 75.0
+
+[node name="MoonLight" type="DirectionalLight3D" parent="." unique_id=1899389158]
+transform = Transform3D(-0.766044, 0.492404, -0.413176, 0, 0.642788, 0.766044, 0.642788, 0.586824, -0.492404, 0, 35, 0)
+light_color = Color(0.65, 0.78, 0.95, 1)
+light_energy = 0.45
+
+[node name="BackgroundGround" type="StaticBody3D" parent="." unique_id=279339744]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BackgroundGround" unique_id=1486994864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -42, 0)
+shape = SubResource("BoxShape3D_floor")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="BackgroundGround" unique_id=1314651970]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -40, 0)
+visible = false
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="TrackSpline" type="Path3D" parent="." unique_id=271200500]
+curve = SubResource("Curve3D_4lr0h")
+script = ExtResource("2_i03sn")
+closed_loop = true
+theme = 1
+
+[node name="StartLine" parent="." unique_id=740454618 instance=ExtResource("3_ovofx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+
+[node name="DriftCar" parent="." unique_id=116907067 instance=ExtResource("5_reihp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+base_toon_material = SubResource("ShaderMaterial_toon_base")
+
+[node name="SkidMarks" type="MeshInstance3D" parent="." unique_id=1732124983]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1703739074]
+transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 2.8, 6.5)
+fov = 68.0
+far = 420.0
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1884844586]
+
+[node name="PurpleFilterOverlay" type="ColorRect" parent="HUD" unique_id=1890068485]
+material = SubResource("ShaderMaterial_purple")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Margin" type="MarginContainer" parent="HUD" unique_id=1280271444]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 18
+
+[node name="BottomRow" type="HBoxContainer" parent="HUD/Margin" unique_id=775395831]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+alignment = 2
+
+[node name="Spacer" type="Control" parent="HUD/Margin/BottomRow" unique_id=489667402]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TachometerHUD" type="Control" parent="HUD/Margin/BottomRow" unique_id=1363724274]
+custom_minimum_size = Vector2(330, 330)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("10_7rc75")
+external_telemetry = true

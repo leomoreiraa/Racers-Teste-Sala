@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="CarData" format=3 uid="uid://ba1lb4ibwos67"]
+
+[ext_resource type="Script" uid="uid://cxh0w8khltgjs" path="res://scripts/data/car_data.gd" id="1_l0dsy"]
+
+[resource]
+script = ExtResource("1_l0dsy")
+car_id = "skoda_corrida"
+display_name = "SKODA_CORRIDA"
+default_paint_color = Color(0.32617188, 0.25, 1, 1)
+model_path = "res://assets/skoda_ferat/scene.gltf"
+model_scale = 0.97
+model_offset = Vector3(0, 0.1, 0)
+wheel_name_keywords = PackedStringArray("wheel", "tire", "rim", "roda", "pneu")
+explicit_wheel_nodes = PackedStringArray()
+paint_node_keywords = PackedStringArray("body", "paint", "chassis", "lataria", "carroceria", "hull", "frame")
+explicit_paint_nodes = PackedStringArray()
+explicit_accent_nodes = PackedStringArray()
+explicit_glass_nodes = PackedStringArray()
+wheel_radius = 0.28500000000000003
+wheel_front_z = -1.27
+wheel_rear_z = 1.27
+wheel_track_x = 0.71
+wheel_mount_y = 0.555
+chassis_collision_size = Vector3(1.56, 0.68, 3.94)
+chassis_collision_offset_y = 0.66
+mass_kg = 1150.0
+top_speed_kmh = 250.0
+max_engine_force = 13500.0
+clutch_kick_boost = 1.25
+max_brake_force = 12500.0
+max_steer_angle_deg = 34.0
+front_tire_grip = 1.85
+rear_tire_grip_base = 1.8
+rear_tire_grip_drifting = 0.92
+drift_yaw_stability = 2800.0
+suspension_rest_dist = 0.28
+spring_stiffness = 46000.0

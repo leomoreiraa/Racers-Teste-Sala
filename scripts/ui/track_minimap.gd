@@ -18,9 +18,14 @@ var _bounds_min: Vector2 = Vector2(-50, -50)
 var _bounds_max: Vector2 = Vector2(50, 50)
 
 var _car: Node3D = null
+var _bot_cars: Array[Dictionary] = [] # { "node": Node3D, "color": Color }
 var _start_pos_2d: Vector2 = Vector2.ZERO
 var _has_start: bool = false
 var _checkpoints: Array[Dictionary] = [] # { "pos": Vector2, "index": int, "passed": bool }
+
+func set_bot_cars(bots: Array[Dictionary]) -> void:
+	_bot_cars = bots
+	queue_redraw()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -171,6 +176,16 @@ func _draw() -> void:
 		var col := checkpoint_done_color if cp["passed"] else checkpoint_color
 		draw_circle(cp_p, 4.2, Color(0.02, 0.03, 0.05, 1.0))
 		draw_circle(cp_p, 2.8, col)
+		
+	# Marcadores dos Bots de Corrida (Drivatars)
+	for b in _bot_cars:
+		var bn: Node3D = b.get("node", null)
+		if bn and is_instance_valid(bn):
+			var bp := _world_to_map(Vector2(bn.global_position.x, bn.global_position.z))
+			var bcol: Color = b.get("color", Color(0.0, 0.88, 1.0, 1.0))
+			draw_circle(bp, 5.2, Color(0.02, 0.03, 0.06, 0.95))
+			draw_circle(bp, 3.6, bcol)
+			draw_arc(bp, 4.6, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.72), 1.1, true)
 		
 	# Seta direcional do Carro em tempo real
 	if _car and is_instance_valid(_car):

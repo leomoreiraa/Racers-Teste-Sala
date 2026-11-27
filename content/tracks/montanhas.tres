@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TrackData" format=3 uid="uid://b8spj7mmyskil"]
+
+[ext_resource type="Script" uid="uid://cvjxmwwtci8f7" path="res://scripts/data/track_data.gd" id="1_x0f4c"]
+
+[resource]
+script = ExtResource("1_x0f4c")
+track_id = "montanhas"
+display_name = "MONTANHAS"
+description = "PISTA CRIADA DO ZERO POR LINHA"
+sort_order = 20
+scene_path = "res://content/tracks/montanhas.tscn"

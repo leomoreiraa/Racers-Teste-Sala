@@ -25,6 +25,7 @@ var chk_fullscreen: CheckBox
 var chk_cartoon: CheckBox
 
 var is_open: bool = false
+var can_open: bool = true
 
 func _ready() -> void:
 	layer = 50
@@ -254,6 +255,8 @@ func update_weather_button_label(weather_name: String) -> void:
 		if ic: btn_weather.icon = ic
 
 func toggle() -> void:
+	if not is_open and not can_open:
+		return
 	set_open(not is_open)
 
 func set_open(open: bool) -> void:
@@ -266,9 +269,13 @@ func set_open(open: bool) -> void:
 	if open:
 		_sync_from_registry()
 	if is_inside_tree():
-		get_tree().paused = open
+		var lan := get_node_or_null("/root/LanManager")
+		var in_lan: bool = (lan != null and bool(lan.is_lan_active))
+		get_tree().paused = open and not in_lan
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not can_open and not is_open:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if (event as InputEventKey).keycode == KEY_ESCAPE:
 			toggle()

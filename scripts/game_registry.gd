@@ -21,6 +21,18 @@ var selected_car: CarData = null
 var selected_paint_color: Color = Color(0.85, 0.08, 0.12, 1.0)
 var selected_track: TrackData = null
 
+# Navegação de retorno ao Menu Principal (0 = INÍCIO, 1 = CORRIDA / SELEÇÃO DE PISTA)
+var initial_menu_tab: int = 0
+
+# Configuração de Bots de Corrida (Drivatars)
+var bot_count: int = 5
+var bot_difficulty: int = 1 # 0 = FÁCIL, 1 = MÉDIO, 2 = DIFÍCIL
+
+# Progressão do Jogador (Créditos & XP estilo Forza)
+var player_credits: int = 0
+var player_xp: int = 0
+var player_level: int = 1
+
 # Configurações globais de áudio e visual
 var master_volume: float = 0.85
 var engine_volume: float = 0.90
@@ -138,6 +150,11 @@ func save_audio_settings() -> void:
 	cfg.set_value("audio", "ambience", ambience_volume)
 	cfg.set_value("video", "cartoon_shader", cartoon_shader_enabled)
 	cfg.set_value("video", "fullscreen", fullscreen_enabled)
+	cfg.set_value("race", "bot_count", bot_count)
+	cfg.set_value("race", "bot_difficulty", bot_difficulty)
+	cfg.set_value("profile", "credits", player_credits)
+	cfg.set_value("profile", "xp", player_xp)
+	cfg.set_value("profile", "level", player_level)
 	cfg.save(SETTINGS_PATH)
 
 func load_audio_settings() -> void:
@@ -149,7 +166,54 @@ func load_audio_settings() -> void:
 		ambience_volume = float(cfg.get_value("audio", "ambience", 0.80))
 		cartoon_shader_enabled = bool(cfg.get_value("video", "cartoon_shader", true))
 		fullscreen_enabled = bool(cfg.get_value("video", "fullscreen", true))
+		bot_count = clampi(int(cfg.get_value("race", "bot_count", 5)), 0, 11)
+		bot_difficulty = clampi(int(cfg.get_value("race", "bot_difficulty", 1)), 0, 2)
+		player_credits = maxi(int(cfg.get_value("profile", "credits", 0)), 0)
+		player_xp = maxi(int(cfg.get_value("profile", "xp", 0)), 0)
+		player_level = maxi(int(cfg.get_value("profile", "level", 1)), 1)
 	apply_all_audio_volumes()
+
+func set_bot_count(count: int) -> void:
+	bot_count = clampi(count, 0, 11)
+	save_audio_settings()
+
+func set_bot_difficulty(diff: int) -> void:
+	bot_difficulty = clampi(diff, 0, 2)
+	save_audio_settings()
+
+func consume_initial_menu_tab() -> int:
+	var tab := initial_menu_tab
+	initial_menu_tab = 0
+	return tab
+
+func get_xp_for_level(lvl: int) -> int:
+	return 1500 + (maxi(lvl, 1) - 1) * 650
+
+func award_race_rewards(credits_earned: int, xp_earned: int) -> Dictionary:
+	var prev_lvl: int = player_level
+	var prev_req: int = get_xp_for_level(prev_lvl)
+	var progress_from: float = clampf(float(player_xp) / float(maxf(prev_req, 1)), 0.0, 1.0)
+
+	player_credits += maxi(credits_earned, 0)
+	player_xp += maxi(xp_earned, 0)
+
+	var req: int = get_xp_for_level(player_level)
+	while player_xp >= req:
+		player_xp -= req
+		player_level += 1
+		req = get_xp_for_level(player_level)
+
+	var progress_to: float = clampf(float(player_xp) / float(maxf(req, 1)), 0.0, 1.0)
+	save_audio_settings()
+	return {
+		"credits_total": credits_earned,
+		"xp_earned": xp_earned,
+		"prev_level": prev_lvl,
+		"new_level": player_level,
+		"xp_progress_from": progress_from,
+		"xp_progress_to": progress_to,
+		"total_credits": player_credits
+	}
 
 func reload_catalog() -> void:
 	cars.clear()

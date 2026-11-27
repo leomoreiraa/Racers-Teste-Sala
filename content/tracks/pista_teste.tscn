@@ -4,9 +4,7 @@
 [ext_resource type="Shader" uid="uid://xtjoelvaauth" path="res://shaders/stylized_sky.gdshader" id="2_cgew8"]
 [ext_resource type="Script" uid="uid://bs2n70akiah08" path="res://scripts/track/track_spline.gd" id="3_trf6r"]
 [ext_resource type="PackedScene" path="res://scenes/track_components/start_line.tscn" id="4_5i16u"]
-[ext_resource type="Script" uid="uid://crtwvlawn58be" path="res://scripts/track/start_line.gd" id="5_fecxh"]
 [ext_resource type="PackedScene" uid="uid://c8w4n2m7p5k1v" path="res://scenes/car/drift_car.tscn" id="10_52mnf"]
-[ext_resource type="Script" uid="uid://mmg7jj0us34l" path="res://scenes/car/drift_car.gd" id="11_fekle"]
 [ext_resource type="Shader" uid="uid://m7nnjenx8gvx" path="res://shaders/toon_outline.gdshader" id="12_fjlxx"]
 [ext_resource type="Shader" uid="uid://p78n51ir7ksq" path="res://shaders/toon_car.gdshader" id="13_tmaqh"]
 [ext_resource type="Shader" uid="uid://8h2qjkeqqdaf" path="res://shaders/purple_filter.gdshader" id="14_03ykw"]
@@ -14,25 +12,25 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("2_cgew8")
-shader_parameter/day_top_color = Color(0.16, 0.40, 0.80, 1)
+shader_parameter/day_top_color = Color(0.16, 0.4, 0.8, 1)
 shader_parameter/day_bottom_color = Color(0.68, 0.82, 0.94, 1)
-shader_parameter/sunset_top_color = Color(0.20, 0.34, 0.62, 1)
+shader_parameter/sunset_top_color = Color(0.2, 0.34, 0.62, 1)
 shader_parameter/sunset_bottom_color = Color(0.96, 0.56, 0.28, 1)
-shader_parameter/night_top_color = Color(0.02, 0.04, 0.10, 1)
-shader_parameter/night_bottom_color = Color(0.06, 0.10, 0.18, 1)
+shader_parameter/night_top_color = Color(0.02, 0.04, 0.1, 1)
+shader_parameter/night_bottom_color = Color(0.06, 0.1, 0.18, 1)
 shader_parameter/horizon_color = Color(0.76, 0.86, 0.94, 1)
 shader_parameter/horizon_blur = 0.08
-shader_parameter/sun_color = Color(6.0, 5.6, 4.8, 1)
+shader_parameter/sun_color = Color(6, 5.6, 4.8, 1)
 shader_parameter/sun_sunset_color = Color(6.5, 3.2, 1.4, 1)
 shader_parameter/sun_size = 0.28
 shader_parameter/sun_blur = 8.0
 shader_parameter/moon_color = Color(0.82, 0.88, 0.98, 1)
 shader_parameter/moon_size = 0.08
 shader_parameter/moon_blur = 0.12
-shader_parameter/clouds_edge_color = Color(0.98, 0.99, 1.0, 1)
-shader_parameter/clouds_top_color = Color(0.98, 0.99, 1.0, 1)
-shader_parameter/clouds_middle_color = Color(0.86, 0.90, 0.95, 1)
-shader_parameter/clouds_bottom_color = Color(0.64, 0.70, 0.78, 1)
+shader_parameter/clouds_edge_color = Color(0.98, 0.99, 1, 1)
+shader_parameter/clouds_top_color = Color(0.98, 0.99, 1, 1)
+shader_parameter/clouds_middle_color = Color(0.86, 0.9, 0.95, 1)
+shader_parameter/clouds_bottom_color = Color(0.64, 0.7, 0.78, 1)
 shader_parameter/clouds_speed = 0.45
 shader_parameter/clouds_direction = 0.2
 shader_parameter/clouds_scale = 1.0
@@ -54,11 +52,10 @@ ambient_light_color = Color(0.76, 0.84, 0.94, 1)
 ambient_light_sky_contribution = 0.75
 ambient_light_energy = 1.15
 tonemap_mode = 2
-glow_enabled = false
 glow_intensity = 0.65
 glow_bloom = 0.15
 fog_enabled = true
-fog_light_color = Color(0.70, 0.80, 0.90, 1)
+fog_light_color = Color(0.7, 0.8, 0.9, 1)
 fog_density = 0.0009
 fog_sky_affect = 0.3
 
@@ -102,6 +99,9 @@ render_priority = 0
 next_pass = SubResource("ShaderMaterial_outline")
 shader = ExtResource("13_tmaqh")
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/use_alpha_scissor = false
+shader_parameter/alpha_scissor_threshold = 0.45
 shader_parameter/use_stepped = true
 shader_parameter/steps = 3.0
 shader_parameter/step_smoothness = 0.08
@@ -125,11 +125,6 @@ shader_parameter/pattern_blend = 0.75
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_purple"]
 shader = ExtResource("14_03ykw")
-shader_parameter/top_violet = Color(0.35, 0.05, 0.68, 0.12)
-shader_parameter/horizon_magenta = Color(1, 0.16, 0.62, 0.1)
-shader_parameter/bottom_cyan = Color(0, 0.92, 1, 0.1)
-shader_parameter/vignette_color = Color(0.16, 0.02, 0.32, 0.32)
-shader_parameter/scanline_alpha = 0.03
 
 [node name="PistaTeste" type="Node3D" unique_id=1203905425]
 script = ExtResource("1_sb346")
@@ -163,14 +158,11 @@ mesh = SubResource("PlaneMesh_floor")
 curve = SubResource("Curve3D_sfc0k")
 script = ExtResource("3_trf6r")
 
-[node name="StartLine" type="Area3D" parent="." unique_id=976053546 instance=ExtResource("4_5i16u")]
+[node name="StartLine" parent="." unique_id=976053546 instance=ExtResource("4_5i16u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
-script = ExtResource("5_fecxh")
 
-[node name="DriftCar" type="RigidBody3D" parent="." unique_id=1891688065 instance=ExtResource("10_52mnf")]
+[node name="DriftCar" parent="." unique_id=1891688065 instance=ExtResource("10_52mnf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
-mass = 1200.0
-script = ExtResource("11_fekle")
 base_toon_material = SubResource("ShaderMaterial_toon_base")
 
 [node name="SkidMarks" type="MeshInstance3D" parent="." unique_id=306611057]

@@ -256,6 +256,78 @@ func get_start_transform(height_offset: float = 0.55) -> Transform3D:
 	world_xform.origin += world_xform.basis.y * height_offset
 	return world_xform
 
+## Retorna uma cópia da curva já fechada (quando closed_loop = true) para IA, grid e medição de progresso.
+func get_baked_race_curve() -> Curve3D:
+	if curve == null or curve.point_count < 2:
+		return null
+	var bake_curve: Curve3D = curve.duplicate()
+	bake_curve.bake_interval = 0.5
+	if closed_loop and bake_curve.point_count >= 3:
+		var first_pt := bake_curve.get_point_position(0)
+		var last_pt := bake_curve.get_point_position(bake_curve.point_count - 1)
+		if first_pt.distance_to(last_pt) > 0.25:
+			bake_curve.add_point(first_pt, bake_curve.get_point_in(0), bake_curve.get_point_out(0))
+			bake_curve.set_point_tilt(bake_curve.point_count - 1, bake_curve.get_point_tilt(0))
+	return bake_curve
+
+## Gera amostras em coordenadas globais (pos, fwd, right, up, dist, curvature, target_speed_kmh)
+## usadas pelos Bots de Corrida e pelo rastreador de posição/voltas!
+func build_race_samples(sample_step_m: float = 3.0) -> Dictionary:
+	var bake_curve := get_baked_race_curve()
+	if bake_curve == null:
+		return {}
+	var total_len: float = bake_curve.get_baked_length()
+	if total_len < 5.0:
+		return {}
+	var count: int = maxi(int(round(total_len / maxf(sample_step_m, 1.0))), 12)
+	var step_m: float = total_len / float(count)
+	var samples: Array[Dictionary] = []
+	samples.resize(count)
+
+	for i in range(count):
+		var d: float = float(i) * step_m
+		var local_xf: Transform3D = bake_curve.sample_baked_with_rotation(d, true, true)
+		var world_xf: Transform3D = global_transform * local_xf
+		var pos: Vector3 = world_xf.origin
+		var right_v: Vector3 = world_xf.basis.x.normalized()
+		var up_v: Vector3 = world_xf.basis.y.normalized()
+		var fwd_v: Vector3 = (-world_xf.basis.z).normalized()
+		samples[i] = {
+			"pos": pos,
+			"fwd": fwd_v,
+			"right": right_v,
+			"up": up_v,
+			"dist": d,
+			"curvature": 0.0,
+			"target_speed_kmh": 240.0
+		}
+
+	# Calcula curvatura horizontal em cada ponto e velocidade segura de contorno de curva
+	for i in range(count):
+		var i_prev: int = posmod(i - 2, count) if closed_loop else clampi(i - 2, 0, count - 1)
+		var i_next: int = posmod(i + 2, count) if closed_loop else clampi(i + 2, 0, count - 1)
+		var f_prev: Vector3 = samples[i_prev]["fwd"]
+		var f_next: Vector3 = samples[i_next]["fwd"]
+		var f0 := Vector2(f_prev.x, f_prev.z).normalized()
+		var f1 := Vector2(f_next.x, f_next.z).normalized()
+		var angle_rad: float = absf(f0.angle_to(f1))
+		var span_m: float = maxf(step_m * 4.0, 2.0)
+		var curv: float = angle_rad / span_m # rad/metro (0 = reta, ~0.045 = curva fechada R=22m)
+		samples[i]["curvature"] = curv
+		# Física de curva: v_max = sqrt(a_lat / curv), com a_lat ~ 16.5 m/s^2 para carros de drift rápidos
+		var target_mps: float = 75.0
+		if curv > 0.0025:
+			target_mps = sqrt(16.5 / curv)
+		samples[i]["target_speed_kmh"] = clampf(target_mps * 3.6, 56.0, 260.0)
+
+	return {
+		"curve": bake_curve,
+		"total_length": total_len,
+		"closed": closed_loop,
+		"road_width": road_width,
+		"samples": samples
+	}
+
 func _schedule_rebuild() -> void:
 	if not is_inside_tree():
 		return

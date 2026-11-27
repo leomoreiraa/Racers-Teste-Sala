@@ -102,10 +102,12 @@ static func apply_toon_to_scene(root: Node, enabled: bool = true) -> void:
 	_traverse_and_apply(root, enabled)
 
 static func _should_skip_node(node: Node) -> bool:
-	var n := node.name
-	if n == "DriftCar" or n == "SkidMarks" or n == "CartoonOutlinePostProcess" or n == "WeatherController":
+	var n := String(node.name)
+	if n == "DriftCar" or n.begins_with("BotCar") or n == "SkidMarks" or n == "CartoonOutlinePostProcess" or n == "WeatherController":
 		return true
-	if node is CPUParticles3D or node is GPUParticles3D:
+	if node.is_in_group("race_car"):
+		return true
+	if node is CPUParticles3D or node is GPUParticles3D or node is Label3D:
 		return true
 	return false
 

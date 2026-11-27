@@ -45,6 +45,8 @@ var had_prev_rr: bool = false
 
 var pause_menu: PauseMenu = null
 var cartoon_quad_mat: ShaderMaterial = null
+var audio_ctrl: Node = null
+var custom_camera_active: bool = false
 
 func _ready() -> void:
 	_setup_skid_marks()
@@ -56,7 +58,7 @@ func _ready() -> void:
 		prev_gear = car.current_gear
 		var audio_ctrl_script = load("res://scripts/car_audio_controller.gd")
 		if audio_ctrl_script:
-			var audio_ctrl = audio_ctrl_script.new()
+			audio_ctrl = audio_ctrl_script.new()
 			add_child(audio_ctrl)
 			audio_ctrl.setup(car)
 	_update_day_night_cycle(0.0)
@@ -114,7 +116,8 @@ func _process(delta: float) -> void:
 	_update_day_night_cycle(delta)
 	if not car:
 		return
-	_update_juicy_camera(delta)
+	if not custom_camera_active:
+		_update_juicy_camera(delta)
 	_update_tacho_hud()
 	_update_skid_marks()
 
