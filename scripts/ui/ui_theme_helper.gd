@@ -225,3 +225,32 @@ static func style_label(lbl: Label, size: int = 14, color: Color = COL_TEXT_MAIN
 	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.55))
 	lbl.add_theme_constant_override("shadow_offset_x", 1)
 	lbl.add_theme_constant_override("shadow_offset_y", 2)
+
+## Retorna métricas responsivas combinando viewport virtual + tamanho real da janela!
+static func get_responsive_metrics(node: Node) -> Dictionary:
+	var virt_sz := Vector2(1280.0, 720.0)
+	var eff_sz := virt_sz
+	if node and node.is_inside_tree():
+		var vp := node.get_viewport()
+		if vp:
+			var r := vp.get_visible_rect().size
+			if r.x > 100.0 and r.y > 100.0:
+				virt_sz = r
+				eff_sz = r
+		var win := node.get_window()
+		if win and win.size.x > 100 and win.size.y > 100:
+			eff_sz = Vector2(minf(virt_sz.x, float(win.size.x)), minf(virt_sz.y, float(win.size.y)))
+	var scale_f: float = clampf(minf(eff_sz.x / 1280.0, eff_sz.y / 720.0), 0.72, 1.15)
+	var is_compact: bool = (eff_sz.x < 1180.0 or eff_sz.y < 690.0)
+	var is_narrow: bool = (eff_sz.x < 1000.0)
+	var is_short: bool = (eff_sz.y < 660.0)
+	return {
+		"size": eff_sz,
+		"virtual_size": virt_sz,
+		"scale": scale_f,
+		"is_compact": is_compact,
+		"is_narrow": is_narrow,
+		"is_short": is_short,
+		"margin_h": 14 if is_narrow else (20 if is_compact else 26),
+		"margin_v": 10 if is_short else (14 if is_compact else 18)
+	}

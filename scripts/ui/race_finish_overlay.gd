@@ -96,9 +96,11 @@ func _build_finish_banner() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner_layer.add_child(center)
 
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var vp_w: float = (m["size"] as Vector2).x
 	var card := PanelContainer.new()
 	card.name = "BannerCard"
-	card.custom_minimum_size = Vector2(760, 0)
+	card.custom_minimum_size = Vector2(clampf(vp_w * 0.68, 380.0, 680.0), 0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.03, 0.035, 0.06, 0.88)
@@ -184,16 +186,20 @@ func _build_results_dashboard() -> void:
 	bg.color = Color(0.02, 0.025, 0.045, 0.72)
 	_dashboard_root.add_child(bg)
 
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var is_compact: bool = bool(m["is_compact"])
+	var is_narrow: bool = bool(m["is_narrow"])
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 44)
-	margin.add_theme_constant_override("margin_right", 44)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.add_theme_constant_override("margin_left", int(m["margin_h"]))
+	margin.add_theme_constant_override("margin_right", int(m["margin_h"]))
+	margin.add_theme_constant_override("margin_top", int(m["margin_v"]) + 10)
+	margin.add_theme_constant_override("margin_bottom", int(m["margin_v"]))
 	_dashboard_root.add_child(margin)
 
 	var main_vb := VBoxContainer.new()
-	main_vb.add_theme_constant_override("separation", 18)
+	main_vb.add_theme_constant_override("separation", 10 if is_compact else 14)
 	margin.add_child(main_vb)
 
 	# ==========================================================================
@@ -309,12 +315,18 @@ func _build_results_dashboard() -> void:
 	for entry in standings:
 		rows_vb.add_child(_make_standing_row(entry))
 
-	# --- COLUNA DIREITA: ESTATÍSTICAS DA CORRIDA + RECOMPENSAS ---
+	# --- COLUNA DIREITA: ESTATÍSTICAS DA CORRIDA + RECOMPENSAS (COM SCROLL SEGURO) ---
+	var right_scroll := ScrollContainer.new()
+	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.size_flags_stretch_ratio = 1.0
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_hb.add_child(right_scroll)
+
 	var right_vb := VBoxContainer.new()
 	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vb.size_flags_stretch_ratio = 1.0
-	right_vb.add_theme_constant_override("separation", 14)
-	body_hb.add_child(right_vb)
+	right_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_vb.add_theme_constant_override("separation", 10 if is_compact else 12)
+	right_scroll.add_child(right_vb)
 
 	# Card Estatísticas
 	var stats_card := PanelContainer.new()
@@ -426,12 +438,13 @@ func _build_results_dashboard() -> void:
 	_lbl_countdown = Label.new()
 	_lbl_countdown.text = ("VOLTANDO AO LOBBY LAN EM %ds..." if is_lan else "AVANÇANDO PARA SELEÇÃO DE PISTA EM %ds...") % int(_auto_continue_duration)
 	_lbl_countdown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIThemeHelper.style_label(_lbl_countdown, 13, UIThemeHelper.COL_TEXT_MUTED, true)
+	_lbl_countdown.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(_lbl_countdown, 12 if is_compact else 13, UIThemeHelper.COL_TEXT_MUTED, true)
 	foot_hb.add_child(_lbl_countdown)
 
 	_btn_restart = Button.new()
-	_btn_restart.text = "CORRER NOVAMENTE  [R]"
-	_btn_restart.custom_minimum_size = Vector2(230, 48)
+	_btn_restart.text = "CORRER NOVAMENTE [R]"
+	_btn_restart.custom_minimum_size = Vector2(195 if is_narrow else 215, 42 if is_compact else 46)
 	_btn_restart.visible = not is_lan
 	UIThemeHelper.style_button(_btn_restart, FORZA_CYAN, false, "rotate-ccw", false)
 	_btn_restart.mouse_entered.connect(func(): _auto_continue_enabled = false)
@@ -439,8 +452,8 @@ func _build_results_dashboard() -> void:
 	foot_hb.add_child(_btn_restart)
 
 	_btn_continue = Button.new()
-	_btn_continue.text = "VOLTAR AO LOBBY LAN  [ENTER]" if is_lan else "SELEÇÃO DE PISTA  [ENTER]"
-	_btn_continue.custom_minimum_size = Vector2(290, 48)
+	_btn_continue.text = "LOBBY LAN [ENTER]" if is_lan else "SELEÇÃO DE PISTA [ENTER]"
+	_btn_continue.custom_minimum_size = Vector2(215 if is_narrow else 260, 42 if is_compact else 46)
 	UIThemeHelper.style_button(_btn_continue, FORZA_CORAL, true, "flag", false)
 	_btn_continue.pressed.connect(_trigger_track_selection)
 	foot_hb.add_child(_btn_continue)
@@ -460,15 +473,18 @@ func _build_results_dashboard() -> void:
 	foot_vb.add_child(_countdown_bar)
 
 func _make_table_header_row() -> HBoxContainer:
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var show_car: bool = (m["size"] as Vector2).x >= 1100.0
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
+	hb.add_theme_constant_override("separation", 8)
 	var defs := [
-		["POS", 48, HORIZONTAL_ALIGNMENT_CENTER],
-		["PILOTO", 160, HORIZONTAL_ALIGNMENT_LEFT],
-		["CARRO", 150, HORIZONTAL_ALIGNMENT_LEFT],
-		["MELHOR", 88, HORIZONTAL_ALIGNMENT_RIGHT],
-		["TEMPO / DIF.", 98, HORIZONTAL_ALIGNMENT_RIGHT]
+		["POS", 38, HORIZONTAL_ALIGNMENT_CENTER],
+		["PILOTO", 110, HORIZONTAL_ALIGNMENT_LEFT]
 	]
+	if show_car:
+		defs.append(["CARRO", 118, HORIZONTAL_ALIGNMENT_LEFT])
+	defs.append(["MELHOR", 76, HORIZONTAL_ALIGNMENT_RIGHT])
+	defs.append(["TEMPO / DIF.", 82, HORIZONTAL_ALIGNMENT_RIGHT])
 	for d in defs:
 		var l := Label.new()
 		l.text = d[0]
@@ -476,11 +492,13 @@ func _make_table_header_row() -> HBoxContainer:
 		if d[0] == "PILOTO":
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.horizontal_alignment = d[2]
-		UIThemeHelper.style_label(l, 11, UIThemeHelper.COL_TEXT_MUTED, true)
+		UIThemeHelper.style_label(l, 10, UIThemeHelper.COL_TEXT_MUTED, true)
 		hb.add_child(l)
 	return hb
 
 func _make_standing_row(entry: Dictionary) -> PanelContainer:
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var show_car: bool = (m["size"] as Vector2).x >= 1100.0
 	var is_player: bool = bool(entry.get("is_player", false))
 	var pos: int = int(entry.get("position", 1))
 	var pcol: Color = entry.get("paint_color", Color.WHITE)
@@ -498,25 +516,25 @@ func _make_standing_row(entry: Dictionary) -> PanelContainer:
 		st.border_width_left = 2
 	st.corner_radius_top_left = 5; st.corner_radius_top_right = 5
 	st.corner_radius_bottom_left = 5; st.corner_radius_bottom_right = 5
-	st.content_margin_left = 8; st.content_margin_right = 10
-	st.content_margin_top = 7; st.content_margin_bottom = 7
+	st.content_margin_left = 8; st.content_margin_right = 8
+	st.content_margin_top = 6; st.content_margin_bottom = 6
 	row_panel.add_theme_stylebox_override("panel", st)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 10)
+	hb.add_theme_constant_override("separation", 8)
 	row_panel.add_child(hb)
 
 	# Posição
 	var lbl_pos := Label.new()
 	lbl_pos.text = "%dº" % pos
-	lbl_pos.custom_minimum_size = Vector2(40, 0)
+	lbl_pos.custom_minimum_size = Vector2(34, 0)
 	lbl_pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIThemeHelper.style_label(lbl_pos, 15, _position_accent_color(pos) if pos <= 3 else Color.WHITE, true)
+	UIThemeHelper.style_label(lbl_pos, 14, _position_accent_color(pos) if pos <= 3 else Color.WHITE, true)
 	hb.add_child(lbl_pos)
 
 	# Swatch da cor do carro
 	var dot := ColorRect.new()
-	dot.custom_minimum_size = Vector2(6, 18)
+	dot.custom_minimum_size = Vector2(5, 16)
 	dot.color = pcol
 	hb.add_child(dot)
 
@@ -524,28 +542,29 @@ func _make_standing_row(entry: Dictionary) -> PanelContainer:
 	var lbl_name := Label.new()
 	var d_name: String = str(entry.get("name", "PILOTO")).to_upper()
 	if is_player:
-		d_name += "  ★"
+		d_name += " ★"
 	lbl_name.text = d_name
 	lbl_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UIThemeHelper.style_label(lbl_name, 14, Color.WHITE if is_player else Color(0.90, 0.93, 0.98), is_player)
+	UIThemeHelper.style_label(lbl_name, 13, Color.WHITE if is_player else Color(0.90, 0.93, 0.98), is_player)
 	hb.add_child(lbl_name)
 
-	# Nome do carro
-	var lbl_car := Label.new()
-	lbl_car.text = str(entry.get("car_name", "CARRO")).to_upper()
-	lbl_car.custom_minimum_size = Vector2(146, 0)
-	lbl_car.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UIThemeHelper.style_label(lbl_car, 12, UIThemeHelper.COL_TEXT_MUTED, false)
-	hb.add_child(lbl_car)
+	# Nome do carro (oculto automaticamente em telas estreitas para nunca quebrar a tabela)
+	if show_car:
+		var lbl_car := Label.new()
+		lbl_car.text = str(entry.get("car_name", "CARRO")).to_upper()
+		lbl_car.custom_minimum_size = Vector2(114, 0)
+		lbl_car.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		UIThemeHelper.style_label(lbl_car, 11, UIThemeHelper.COL_TEXT_MUTED, false)
+		hb.add_child(lbl_car)
 
 	# Melhor volta
 	var bl: float = float(entry.get("best_lap", -1.0))
 	var lbl_bl := Label.new()
 	lbl_bl.text = _fmt_time(bl) if bl > 0.0 else "--:--.--"
-	lbl_bl.custom_minimum_size = Vector2(86, 0)
+	lbl_bl.custom_minimum_size = Vector2(74, 0)
 	lbl_bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UIThemeHelper.style_label(lbl_bl, 13, FORZA_LIME if is_player and bl > 0.0 else Color(0.78, 0.84, 0.92), false)
+	UIThemeHelper.style_label(lbl_bl, 12, FORZA_LIME if is_player and bl > 0.0 else Color(0.78, 0.84, 0.92), false)
 	hb.add_child(lbl_bl)
 
 	# Tempo total ou Gap para o líder
@@ -555,9 +574,9 @@ func _make_standing_row(entry: Dictionary) -> PanelContainer:
 		lbl_t.text = _fmt_time(float(entry.get("total_time", 0.0)))
 	else:
 		lbl_t.text = "+%.2fs" % maxf(gap, 0.01)
-	lbl_t.custom_minimum_size = Vector2(96, 0)
+	lbl_t.custom_minimum_size = Vector2(80, 0)
 	lbl_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UIThemeHelper.style_label(lbl_t, 14, FORZA_GOLD if pos == 1 else (Color.WHITE if is_player else UIThemeHelper.COL_TEXT_MUTED), pos == 1 or is_player)
+	UIThemeHelper.style_label(lbl_t, 13, FORZA_GOLD if pos == 1 else (Color.WHITE if is_player else UIThemeHelper.COL_TEXT_MUTED), pos == 1 or is_player)
 	hb.add_child(lbl_t)
 
 	return row_panel

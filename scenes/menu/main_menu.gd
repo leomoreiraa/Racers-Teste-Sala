@@ -38,6 +38,12 @@ const PAINT_OPTIONS: Array[Dictionary] = [
 
 var sound_manager: Node = null
 var ui_root: Control = null
+var _outer_margin: MarginContainer = null
+var _home_tiles_hb: HBoxContainer = null
+var _topbar_hb: HBoxContainer = null
+var _garage_spec_panel: PanelContainer = null
+var _settings_grid: HBoxContainer = null
+var _footer_keycaps_box: HFlowContainer = null
 var current_tab: int = 0
 var tab_buttons: Array[Button] = []
 var tab_pages: Array[Control] = []
@@ -87,6 +93,34 @@ func _ready() -> void:
 	var reg := get_node_or_null("/root/GameRegistry")
 	var start_tab: int = reg.consume_initial_menu_tab() if (reg and reg.has_method("consume_initial_menu_tab")) else 0
 	_switch_tab(start_tab)
+	_apply_menu_responsive_layout()
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_apply_menu_responsive_layout):
+		vp.size_changed.connect(_apply_menu_responsive_layout)
+
+func _apply_menu_responsive_layout() -> void:
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var is_compact: bool = bool(m["is_compact"])
+	var is_narrow: bool = bool(m["is_narrow"])
+	var sz: Vector2 = m["size"]
+	if _outer_margin:
+		_outer_margin.add_theme_constant_override("margin_left", int(m["margin_h"]))
+		_outer_margin.add_theme_constant_override("margin_right", int(m["margin_h"]))
+		_outer_margin.add_theme_constant_override("margin_top", int(m["margin_v"]) + 10)
+		_outer_margin.add_theme_constant_override("margin_bottom", int(m["margin_v"]))
+	if _topbar_hb:
+		_topbar_hb.add_theme_constant_override("separation", 10 if is_compact else 16)
+	if lbl_hdr_car:
+		lbl_hdr_car.visible = sz.x >= 1180.0
+	if _home_tiles_hb:
+		_home_tiles_hb.custom_minimum_size = Vector2(0, 132 if bool(m["is_short"]) else (148 if is_compact else 166))
+	if _garage_spec_panel:
+		_garage_spec_panel.custom_minimum_size = Vector2(clampf(sz.x * 0.27, 250.0, 325.0), 0.0)
+	if _footer_keycaps_box:
+		_footer_keycaps_box.visible = sz.x >= 820.0
+	for b in tab_buttons:
+		b.add_theme_font_size_override("font_size", 11 if is_compact else 12)
+		b.custom_minimum_size = Vector2(0, 32 if is_compact else 36)
 
 func _hide_legacy_ui() -> void:
 	for n in [legacy_margin, legacy_ticker, legacy_paint_bar, dialog_settings, dialog_credits, dialog_quit, crt_overlay]:
@@ -142,19 +176,19 @@ func _build_forza_ui() -> void:
 	grad_rect.texture = gtex
 	ui_root.add_child(grad_rect)
 	
-	var outer := MarginContainer.new()
-	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	outer.add_theme_constant_override("margin_left", 42)
-	outer.add_theme_constant_override("margin_right", 42)
-	outer.add_theme_constant_override("margin_top", 24)
-	outer.add_theme_constant_override("margin_bottom", 24)
-	ui_root.add_child(outer)
+	_outer_margin = MarginContainer.new()
+	_outer_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_outer_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_outer_margin.add_theme_constant_override("margin_left", 24)
+	_outer_margin.add_theme_constant_override("margin_right", 24)
+	_outer_margin.add_theme_constant_override("margin_top", 22)
+	_outer_margin.add_theme_constant_override("margin_bottom", 16)
+	ui_root.add_child(_outer_margin)
 	
 	var root_vb := VBoxContainer.new()
 	root_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_vb.add_theme_constant_override("separation", 18)
-	outer.add_child(root_vb)
+	root_vb.add_theme_constant_override("separation", 12)
+	_outer_margin.add_child(root_vb)
 	
 	# 1. BARRA SUPERIOR FORZA (LOGO + ABAS + BADGE PI DO CARRO)
 	root_vb.add_child(_build_forza_topbar())
@@ -176,21 +210,23 @@ func _build_forza_ui() -> void:
 		p.set_anchors_preset(Control.PRESET_FULL_RECT)
 		pages_holder.add_child(p)
 		
-	# 3. RODAPÉ FORZA COM KEYCAPS
+	# 3. RODAPÉ FORZA RESPONSIVO COM KEYCAPS EM HFLOW
 	var footer := HBoxContainer.new()
 	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer.add_theme_constant_override("separation", 18)
+	footer.add_theme_constant_override("separation", 12)
 	root_vb.add_child(footer)
-	footer.add_child(UIThemeHelper.make_keycap("MOUSE", "GIRAR CÂMERA"))
-	footer.add_child(UIThemeHelper.make_keycap("SCROLL", "ZOOM"))
-	footer.add_child(UIThemeHelper.make_keycap("ESPAÇO", "ACELERAR MOTOR"))
-	footer.add_child(UIThemeHelper.make_keycap("L", "FARÓIS"))
-	footer.add_child(UIThemeHelper.make_keycap("F11", "TELA CHEIA"))
 	
-	var f_sp := Control.new()
-	f_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	f_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	footer.add_child(f_sp)
+	_footer_keycaps_box = HFlowContainer.new()
+	_footer_keycaps_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer_keycaps_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_footer_keycaps_box.add_theme_constant_override("h_separation", 14)
+	_footer_keycaps_box.add_theme_constant_override("v_separation", 4)
+	footer.add_child(_footer_keycaps_box)
+	_footer_keycaps_box.add_child(UIThemeHelper.make_keycap("MOUSE", "GIRAR CÂMERA"))
+	_footer_keycaps_box.add_child(UIThemeHelper.make_keycap("SCROLL", "ZOOM"))
+	_footer_keycaps_box.add_child(UIThemeHelper.make_keycap("ESPAÇO", "ACELERAR"))
+	_footer_keycaps_box.add_child(UIThemeHelper.make_keycap("F3", "FPS"))
+	_footer_keycaps_box.add_child(UIThemeHelper.make_keycap("F11", "TELA CHEIA"))
 	
 	var btn_quit_sm := Button.new()
 	btn_quit_sm.text = "SAIR"
@@ -202,11 +238,12 @@ func _build_forza_ui() -> void:
 
 func _build_forza_topbar() -> PanelContainer:
 	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(Color(1, 1, 1, 0.12), false, 10, 20, 10))
+	bar.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(Color(1, 1, 1, 0.12), false, 10, 14, 8))
 	
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 24)
-	bar.add_child(hb)
+	_topbar_hb = HBoxContainer.new()
+	_topbar_hb.add_theme_constant_override("separation", 14)
+	bar.add_child(_topbar_hb)
+	var hb := _topbar_hb
 	
 	# Logo RACERS estilo Forza
 	var logo_hb := HBoxContainer.new()
@@ -214,40 +251,40 @@ func _build_forza_topbar() -> PanelContainer:
 	hb.add_child(logo_hb)
 	
 	var slash := ColorRect.new()
-	slash.custom_minimum_size = Vector2(5, 28)
+	slash.custom_minimum_size = Vector2(5, 24)
 	slash.color = FORZA_CORAL
 	logo_hb.add_child(slash)
 	
 	var logo := Label.new()
 	logo.text = "RACERS"
-	UIThemeHelper.style_label(logo, 24, Color.WHITE, true)
+	UIThemeHelper.style_label(logo, 20, Color.WHITE, true)
 	logo_hb.add_child(logo)
 	
-	# Abas Horizontais Forza
+	# Abas Horizontais Forza (compactas e responsivas — cabem até em 1024px!)
 	var tabs_hb := HBoxContainer.new()
-	tabs_hb.add_theme_constant_override("separation", 6)
+	tabs_hb.add_theme_constant_override("separation", 4)
 	hb.add_child(tabs_hb)
 	
 	var tab_defs := [
 		{"label": "INÍCIO", "icon": "play"},
 		{"label": "CORRIDA", "icon": "flag"},
-		{"label": "LAN LOCAL", "icon": "car"},
+		{"label": "LAN", "icon": "car"},
 		{"label": "GARAGEM", "icon": "palette"},
-		{"label": "CONFIGURAÇÕES", "icon": "settings"}
+		{"label": "OPÇÕES", "icon": "settings"}
 	]
 	tab_buttons.clear()
 	for i in range(tab_defs.size()):
 		var btn := Button.new()
 		btn.text = tab_defs[i]["label"]
-		btn.custom_minimum_size = Vector2(138, 38)
+		btn.custom_minimum_size = Vector2(0, 34)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var ic := UIThemeHelper.get_icon(tab_defs[i]["icon"])
 		if ic:
 			btn.icon = ic
-			btn.add_theme_constant_override("h_separation", 8)
+			btn.add_theme_constant_override("h_separation", 6)
 		var f := UIThemeHelper.font_display()
 		if f: btn.add_theme_font_override("font", f)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.add_theme_font_size_override("font_size", 11)
 		var idx := i
 		btn.pressed.connect(func():
 			if sound_manager and sound_manager.has_method("play_toggle"):
@@ -324,11 +361,12 @@ func _build_page_home() -> Control:
 	top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(top_sp)
 	
-	# Grade Assimétrica Forza (Hero Tile grande à esquerda + Tiles médios à direita)
-	var tiles_hb := HBoxContainer.new()
-	tiles_hb.custom_minimum_size = Vector2(0, 178)
-	tiles_hb.add_theme_constant_override("separation", 14)
-	page.add_child(tiles_hb)
+	# Grade Assimétrica Forza responsiva
+	_home_tiles_hb = HBoxContainer.new()
+	_home_tiles_hb.custom_minimum_size = Vector2(0, 158)
+	_home_tiles_hb.add_theme_constant_override("separation", 12)
+	page.add_child(_home_tiles_hb)
+	var tiles_hb := _home_tiles_hb
 	
 	# HERO TILE 1: INICIAR CORRIDA (Forza Coral destaque total!)
 	var hero_play := _make_forza_tile(
@@ -415,15 +453,16 @@ func _build_page_race() -> Control:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 14)
 	
-	# Cabeçalho + Barra de Configuração de Bots & Dificuldade estilo Forza!
-	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 16)
+	# Cabeçalho + Barra de Configuração de Bots & Dificuldade em HFlow (quebra linha automaticamente em telas menores!)
+	var top_bar := HFlowContainer.new()
+	top_bar.add_theme_constant_override("h_separation", 14)
+	top_bar.add_theme_constant_override("v_separation", 8)
 	page.add_child(top_bar)
 	
 	var hdr := Label.new()
-	hdr.text = "EVENTOS & CIRCUITOS DISPONÍVEIS"
+	hdr.text = "EVENTOS & CIRCUITOS"
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIThemeHelper.style_label(hdr, 20, Color.WHITE, true)
+	UIThemeHelper.style_label(hdr, 18, Color.WHITE, true)
 	top_bar.add_child(hdr)
 	
 	var cfg_panel := PanelContainer.new()
@@ -546,12 +585,12 @@ func _refresh_bot_selector_styles() -> void:
 
 func _build_forza_track_tile(td: TrackData) -> PanelContainer:
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(310, 0)
+	card.custom_minimum_size = Vector2(276, 0)
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_WHITE, false, 10, 18, 16))
+	card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_WHITE, false, 10, 15, 13))
 	
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	card.add_child(vb)
 	
 	var top_strip := ColorRect.new()
@@ -565,7 +604,8 @@ func _build_forza_track_tile(td: TrackData) -> PanelContainer:
 	var lbl_t := Label.new()
 	lbl_t.text = td.display_name.to_upper()
 	lbl_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIThemeHelper.style_label(lbl_t, 17, Color.WHITE, true)
+	lbl_t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(lbl_t, 16, Color.WHITE, true)
 	head_hb.add_child(lbl_t)
 	
 	var laps_lbl := Label.new()
@@ -574,7 +614,7 @@ func _build_forza_track_tile(td: TrackData) -> PanelContainer:
 	head_hb.add_child(laps_lbl)
 	
 	var map_box := PanelContainer.new()
-	map_box.custom_minimum_size = Vector2(0, 185)
+	map_box.custom_minimum_size = Vector2(0, 148)
 	map_box.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(Color(1, 1, 1, 0.1), false, 8, 8, 8))
 	var minimap := TrackMinimap.new()
 	minimap.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -621,12 +661,13 @@ func _build_page_garage() -> Control:
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid_hb.add_child(sp)
 	
-	# Card lateral direito de Especificações do Carro
-	var spec := PanelContainer.new()
-	spec.custom_minimum_size = Vector2(335, 0)
-	spec.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	spec.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CORAL, true, 10, 22, 18))
-	mid_hb.add_child(spec)
+	# Card lateral direito de Especificações do Carro (responsivo)
+	_garage_spec_panel = PanelContainer.new()
+	_garage_spec_panel.custom_minimum_size = Vector2(300, 0)
+	_garage_spec_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_garage_spec_panel.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CORAL, true, 10, 18, 14))
+	mid_hb.add_child(_garage_spec_panel)
+	var spec := _garage_spec_panel
 	
 	var svb := VBoxContainer.new()
 	svb.add_theme_constant_override("separation", 10)
@@ -669,17 +710,18 @@ func _build_page_garage() -> Control:
 	bar_drift = _add_stat_row(svb, "DRIFT", UIThemeHelper.COL_ACCENT_LIME)
 	bar_handling = _add_stat_row(svb, "CONTROLE", UIThemeHelper.COL_ACCENT_CYAN)
 	
-	# Barra inferior de Pintura & Câmeras
+	# Barra inferior de Pintura & Câmeras em HFlow (quebra linha com elegância em telas menores!)
 	var dock := PanelContainer.new()
-	dock.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(Color(1, 1, 1, 0.16), false, 12, 22, 14))
+	dock.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(Color(1, 1, 1, 0.16), false, 10, 16, 10))
 	page.add_child(dock)
 	
-	var dhb := HBoxContainer.new()
-	dhb.add_theme_constant_override("separation", 20)
+	var dhb := HFlowContainer.new()
+	dhb.add_theme_constant_override("h_separation", 16)
+	dhb.add_theme_constant_override("v_separation", 8)
 	dock.add_child(dhb)
 	
 	var paint_hb := HBoxContainer.new()
-	paint_hb.add_theme_constant_override("separation", 10)
+	paint_hb.add_theme_constant_override("separation", 8)
 	dhb.add_child(paint_hb)
 	
 	var plbl := Label.new()
@@ -690,6 +732,7 @@ func _build_page_garage() -> Control:
 	for item in PAINT_OPTIONS:
 		var c: Color = item["color"]
 		var sw := UIThemeHelper.make_color_swatch(c, item["name"])
+		sw.custom_minimum_size = Vector2(30, 30)
 		sw.pressed.connect(func():
 			if sound_manager and sound_manager.has_method("play_toggle"): sound_manager.play_toggle()
 			if garage_scene: garage_scene.set_paint_color(c)
@@ -698,12 +741,8 @@ func _build_page_garage() -> Control:
 		)
 		paint_hb.add_child(sw)
 		
-	var dsp := Control.new()
-	dsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dhb.add_child(dsp)
-	
 	var cam_hb := HBoxContainer.new()
-	cam_hb.add_theme_constant_override("separation", 8)
+	cam_hb.add_theme_constant_override("separation", 6)
 	dhb.add_child(cam_hb)
 	
 	var views := [
@@ -727,18 +766,26 @@ func _build_page_garage() -> Control:
 	return page
 
 # ==============================================================================
-# PÁGINA 3: CONFIGURAÇÕES FORZA (2 COLUNAS: ÁUDIO REAL + VÍDEO & SHADERS)
+# PÁGINA 3: CONFIGURAÇÕES FORZA (RESPONSIVO COM SCROLL PARA TELAS MENORES)
 # ==============================================================================
 func _build_page_settings() -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	
 	var center := CenterContainer.new()
-	var grid := HBoxContainer.new()
-	grid.add_theme_constant_override("separation", 20)
-	center.add_child(grid)
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(center)
+	
+	_settings_grid = HBoxContainer.new()
+	_settings_grid.add_theme_constant_override("separation", 16)
+	center.add_child(_settings_grid)
+	var grid := _settings_grid
 	
 	# Coluna 1: Áudio
 	var card_audio := PanelContainer.new()
-	card_audio.custom_minimum_size = Vector2(390, 0)
-	card_audio.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CORAL, true, 12, 24, 20))
+	card_audio.custom_minimum_size = Vector2(345, 0)
+	card_audio.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CORAL, true, 12, 20, 16))
 	grid.add_child(card_audio)
 	
 	var avb := VBoxContainer.new()
@@ -767,14 +814,14 @@ func _build_page_settings() -> Control:
 		if reg: reg.set_ambience_volume(v / 100.0)
 	)
 	
-	# Coluna 2: Vídeo & Shaders
+	# Coluna 2: Vídeo & Desempenho
 	var card_vid := PanelContainer.new()
-	card_vid.custom_minimum_size = Vector2(390, 0)
-	card_vid.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(UIThemeHelper.COL_ACCENT_CYAN, true, 12, 24, 20))
+	card_vid.custom_minimum_size = Vector2(355, 0)
+	card_vid.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(UIThemeHelper.COL_ACCENT_CYAN, true, 12, 20, 16))
 	grid.add_child(card_vid)
 	
 	var vvb := VBoxContainer.new()
-	vvb.add_theme_constant_override("separation", 16)
+	vvb.add_theme_constant_override("separation", 11)
 	card_vid.add_child(vvb)
 	
 	var lv := Label.new()
@@ -858,7 +905,7 @@ func _build_page_settings() -> Control:
 	)
 	vvb.add_child(chk_fps)
 	
-	return center
+	return scroll
 
 func _add_audio_slider(parent: VBoxContainer, title: String, cb: Callable) -> HSlider:
 	var vb := VBoxContainer.new()
@@ -944,23 +991,23 @@ func _make_forza_tile(title: String, subtitle: String, icon_name: String, accent
 	var pad := MarginContainer.new()
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_theme_constant_override("margin_left", 18)
-	pad.add_theme_constant_override("margin_right", 16)
-	pad.add_theme_constant_override("margin_top", 14)
-	pad.add_theme_constant_override("margin_bottom", 14)
+	pad.add_theme_constant_override("margin_left", 14)
+	pad.add_theme_constant_override("margin_right", 12)
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.add_theme_constant_override("margin_bottom", 10)
 	btn.add_child(pad)
 	
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.alignment = BoxContainer.ALIGNMENT_END
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 3)
 	pad.add_child(vb)
 	
 	var ic_tex := UIThemeHelper.get_icon(icon_name)
 	if ic_tex:
 		var ic_rect := TextureRect.new()
 		ic_rect.texture = ic_tex
-		ic_rect.custom_minimum_size = Vector2(28 if is_hero else 20, 28 if is_hero else 20)
+		ic_rect.custom_minimum_size = Vector2(24 if is_hero else 18, 24 if is_hero else 18)
 		ic_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic_rect.modulate = Color.WHITE if is_hero else accent
 		ic_rect.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -974,12 +1021,14 @@ func _make_forza_tile(title: String, subtitle: String, icon_name: String, accent
 	
 	var l_title := Label.new()
 	l_title.text = title
-	UIThemeHelper.style_label(l_title, 20 if is_hero else 14, Color.WHITE, true)
+	l_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(l_title, 18 if is_hero else 13, Color.WHITE, true)
 	vb.add_child(l_title)
 	
 	var l_sub := Label.new()
 	l_sub.text = subtitle
-	UIThemeHelper.style_label(l_sub, 11, Color(1, 1, 1, 0.85) if is_hero else UIThemeHelper.COL_TEXT_MUTED, false)
+	l_sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(l_sub, 10, Color(1, 1, 1, 0.85) if is_hero else UIThemeHelper.COL_TEXT_MUTED, false)
 	vb.add_child(l_sub)
 	
 	# Animação de hover suave estilo Forza

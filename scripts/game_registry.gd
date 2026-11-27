@@ -88,17 +88,23 @@ func _setup_fps_overlay() -> void:
 	_fps_layer.name = "FPSOverlay"
 	_fps_layer.layer = 100
 	add_child(_fps_layer)
+	var top_bar := HBoxContainer.new()
+	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_bar.offset_top = 4
+	top_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fps_layer.add_child(top_bar)
+
 	var panel := PanelContainer.new()
-	panel.position = Vector2(10, 6)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.02, 0.03, 0.05, 0.65)
 	st.corner_radius_top_left = 4; st.corner_radius_top_right = 4
 	st.corner_radius_bottom_left = 4; st.corner_radius_bottom_right = 4
-	st.content_margin_left = 8; st.content_margin_right = 8
+	st.content_margin_left = 10; st.content_margin_right = 10
 	st.content_margin_top = 2; st.content_margin_bottom = 2
 	panel.add_theme_stylebox_override("panel", st)
-	_fps_layer.add_child(panel)
+	top_bar.add_child(panel)
 	_fps_label = Label.new()
 	_fps_label.text = "60 FPS"
 	_fps_label.add_theme_font_size_override("font_size", 11)

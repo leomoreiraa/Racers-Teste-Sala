@@ -94,8 +94,13 @@ var _finish_elapsed_real: float = 0.0
 var _finish_cam_angle: float = 0.45
 var _sfx_helper: Node = null
 
-# Elementos do HUD Motorsport AAA
-var _hud_root: Control = null
+# Elementos do HUD Motorsport AAA (100% Responsivo)
+var _hud_root: MarginContainer = null
+var _hud_lap_card: PanelContainer = null
+var _hud_mini_lb: PanelContainer = null
+var _hud_map_card: Control = null
+var _hud_keys_card: PanelContainer = null
+var _hud_extra_keycaps: Array[Control] = []
 var minimap: TrackMinimap = null
 var speedo: MotorsportSpeedometer = null
 var lbl_position: Label = null
@@ -1280,61 +1285,74 @@ func _build_modern_race_hud() -> void:
 	root.name = "ModernRaceHUD"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_theme_constant_override("margin_left", 24)
-	root.add_theme_constant_override("margin_right", 24)
-	root.add_theme_constant_override("margin_top", 20)
-	root.add_theme_constant_override("margin_bottom", 20)
+	root.add_theme_constant_override("margin_left", 18)
+	root.add_theme_constant_override("margin_right", 18)
+	root.add_theme_constant_override("margin_top", 16)
+	root.add_theme_constant_override("margin_bottom", 14)
 	hud_layer.add_child(root)
 	_hud_root = root
+
+	# Banner central flutuante independente (nunca espreme o card de voltas nem o minimapa!)
+	var banner_holder := HBoxContainer.new()
+	banner_holder.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	banner_holder.offset_top = 34
+	banner_holder.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_layer.add_child(banner_holder)
+
+	lbl_banner = Label.new()
+	lbl_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UIThemeHelper.style_label(lbl_banner, 26, Color.WHITE, true)
+	lbl_banner.visible = false
+	banner_holder.add_child(lbl_banner)
 
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(vb)
 
-	# TOP ROW: POSIÇÃO & VOLTAS (ESQ) + BANNER (CENTRO) + MINIMAPA (DIR)
+	# TOP ROW: POSIÇÃO & VOLTAS (ESQ) + ESPAÇO + MINIMAPA (DIR)
 	var top_hb := HBoxContainer.new()
 	top_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(top_hb)
 
 	var left_col := VBoxContainer.new()
-	left_col.add_theme_constant_override("separation", 8)
+	left_col.add_theme_constant_override("separation", 6)
 	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_hb.add_child(left_col)
 
-	# Card principal de Posição + Voltas & Tempo (Estilo Forza Horizon 5)
-	var lap_card := PanelContainer.new()
-	lap_card.custom_minimum_size = Vector2(268, 0)
-	lap_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	lap_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lap_card.add_theme_stylebox_override("panel", UIThemeHelper.make_hud_glass(Color(1.0, 0.14, 0.36, 0.95), true, 10, 16, 12))
-	left_col.add_child(lap_card)
+	# Card principal de Posição + Voltas & Tempo (Estilo Forza Horizon 5 compacto e responsivo)
+	_hud_lap_card = PanelContainer.new()
+	_hud_lap_card.custom_minimum_size = Vector2(228, 0)
+	_hud_lap_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_hud_lap_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_lap_card.add_theme_stylebox_override("panel", UIThemeHelper.make_hud_glass(Color(1.0, 0.14, 0.36, 0.95), true, 10, 14, 10))
+	left_col.add_child(_hud_lap_card)
 
 	var lc_vb := VBoxContainer.new()
-	lc_vb.add_theme_constant_override("separation", 3)
-	lap_card.add_child(lc_vb)
+	lc_vb.add_theme_constant_override("separation", 2)
+	_hud_lap_card.add_child(lc_vb)
 
 	var top_info_hb := HBoxContainer.new()
-	top_info_hb.add_theme_constant_override("separation", 10)
+	top_info_hb.add_theme_constant_override("separation", 8)
 	lc_vb.add_child(top_info_hb)
 
-	# Badge de Posição ao Vivo (ex: 1º /6)
 	var pos_hb := HBoxContainer.new()
 	pos_hb.add_theme_constant_override("separation", 2)
 	top_info_hb.add_child(pos_hb)
 
 	lbl_position = Label.new()
 	lbl_position.text = "1º"
-	UIThemeHelper.style_label(lbl_position, 30, UIThemeHelper.COL_ACCENT_LIME, true)
+	UIThemeHelper.style_label(lbl_position, 26, UIThemeHelper.COL_ACCENT_LIME, true)
 	pos_hb.add_child(lbl_position)
 
 	lbl_position_total = Label.new()
 	lbl_position_total.text = "/%d" % maxi(_racers.size(), 1)
 	lbl_position_total.size_flags_vertical = Control.SIZE_SHRINK_END
-	UIThemeHelper.style_label(lbl_position_total, 14, Color(0.85, 0.90, 0.96, 0.85), true)
+	UIThemeHelper.style_label(lbl_position_total, 13, Color(0.85, 0.90, 0.96, 0.85), true)
 	pos_hb.add_child(lbl_position_total)
 
 	var vsep := ColorRect.new()
-	vsep.custom_minimum_size = Vector2(2, 28)
+	vsep.custom_minimum_size = Vector2(2, 24)
 	vsep.color = Color(1.0, 1.0, 1.0, 0.25)
 	vsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top_info_hb.add_child(vsep)
@@ -1346,96 +1364,96 @@ func _build_modern_race_hud() -> void:
 
 	var lbl_tr := Label.new()
 	lbl_tr.text = track_title.to_upper()
+	lbl_tr.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	UIThemeHelper.style_label(lbl_tr, 10, Color(1.0, 1.0, 1.0, 0.82), true)
 	title_lap_vb.add_child(lbl_tr)
 
 	lbl_lap = Label.new()
-	UIThemeHelper.style_label(lbl_lap, 18, Color.WHITE, true)
+	UIThemeHelper.style_label(lbl_lap, 16, Color.WHITE, true)
 	title_lap_vb.add_child(lbl_lap)
 
 	lbl_time = Label.new()
-	UIThemeHelper.style_label(lbl_time, 15, Color(0.96, 0.98, 1.0), false)
+	UIThemeHelper.style_label(lbl_time, 14, Color(0.96, 0.98, 1.0), false)
 	lc_vb.add_child(lbl_time)
 
 	lbl_best = Label.new()
-	UIThemeHelper.style_label(lbl_best, 12, Color(0.85, 0.90, 0.96, 0.92), false)
+	UIThemeHelper.style_label(lbl_best, 11, Color(0.85, 0.90, 0.96, 0.92), false)
 	lc_vb.add_child(lbl_best)
 
 	lbl_weather = Label.new()
-	UIThemeHelper.style_label(lbl_weather, 11, Color(1.0, 0.84, 0.25), true)
+	UIThemeHelper.style_label(lbl_weather, 10, Color(1.0, 0.84, 0.25), true)
 	lc_vb.add_child(lbl_weather)
 
-	# Mini-Leaderboard ao vivo (mostra só quando houver bots na corrida!)
+	# Mini-Leaderboard ao vivo (compacto)
 	_mini_lb_rows.clear()
+	_hud_mini_lb = null
 	if _racers.size() > 1:
-		var mini_lb := PanelContainer.new()
-		mini_lb.custom_minimum_size = Vector2(238, 0)
-		mini_lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		mini_lb.add_theme_stylebox_override("panel", UIThemeHelper.make_hud_glass(Color(1.0, 1.0, 1.0, 0.22), false, 8, 12, 8))
-		left_col.add_child(mini_lb)
+		_hud_mini_lb = PanelContainer.new()
+		_hud_mini_lb.custom_minimum_size = Vector2(204, 0)
+		_hud_mini_lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hud_mini_lb.add_theme_stylebox_override("panel", UIThemeHelper.make_hud_glass(Color(1.0, 1.0, 1.0, 0.22), false, 8, 10, 6))
+		left_col.add_child(_hud_mini_lb)
 
 		var mlb_vb := VBoxContainer.new()
-		mlb_vb.add_theme_constant_override("separation", 2)
-		mini_lb.add_child(mlb_vb)
+		mlb_vb.add_theme_constant_override("separation", 1)
+		_hud_mini_lb.add_child(mlb_vb)
 
 		var show_rows: int = mini(_racers.size(), 6)
 		for _i in range(show_rows):
 			var rl := Label.new()
-			UIThemeHelper.style_label(rl, 12, Color.WHITE, false)
+			rl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			UIThemeHelper.style_label(rl, 11, Color.WHITE, false)
 			mlb_vb.add_child(rl)
 			_mini_lb_rows.append(rl)
 
-	# Centro: Banner animado de contagem / voltas / checkpoints
-	var center_vb := VBoxContainer.new()
-	center_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_vb.add_theme_constant_override("separation", 8)
-	top_hb.add_child(center_vb)
+	var top_sp := Control.new()
+	top_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hb.add_child(top_sp)
 
-	lbl_banner = Label.new()
-	lbl_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UIThemeHelper.style_label(lbl_banner, 30, Color.WHITE, true)
-	lbl_banner.visible = false
-	center_vb.add_child(lbl_banner)
-
-	# Direita: Minimapa Flutuante Transparente estilo Forza Horizon!
-	var map_card := Control.new()
-	map_card.custom_minimum_size = Vector2(215, 215)
-	map_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	map_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_hb.add_child(map_card)
+	# Direita: Minimapa Flutuante Transparente (tamanho responsivo!)
+	_hud_map_card = Control.new()
+	_hud_map_card.custom_minimum_size = Vector2(180, 180)
+	_hud_map_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_hud_map_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_hb.add_child(_hud_map_card)
 
 	minimap = TrackMinimap.new()
 	minimap.draw_background_card = false
 	minimap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	minimap.setup_live(track_spline, car, start_line, checkpoints)
-	map_card.add_child(minimap)
+	_hud_map_card.add_child(minimap)
 
 	var mid_sp := Control.new()
 	mid_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(mid_sp)
 
-	# BOTTOM ROW: KEYCAPS ESTILIZADOS (ESQ) + CLUSTER RADIAL MOTORSPORT (DIR)
+	# BOTTOM ROW: KEYCAPS RESPONSIVOS (ESQ) + CLUSTER RADIAL PROPORCIONAL (DIR)
 	var bot_hb := HBoxContainer.new()
 	bot_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(bot_hb)
 
-	var keys_card := PanelContainer.new()
-	keys_card.size_flags_vertical = Control.SIZE_SHRINK_END
-	keys_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	keys_card.add_theme_stylebox_override("panel", UIThemeHelper.make_pill_panel())
+	_hud_keys_card = PanelContainer.new()
+	_hud_keys_card.size_flags_vertical = Control.SIZE_SHRINK_END
+	_hud_keys_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_keys_card.add_theme_stylebox_override("panel", UIThemeHelper.make_pill_panel())
 	var keys_hb := HBoxContainer.new()
-	keys_hb.add_theme_constant_override("separation", 14)
+	keys_hb.add_theme_constant_override("separation", 10)
 	keys_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	keys_card.add_child(keys_hb)
+	_hud_keys_card.add_child(keys_hb)
+	_hud_extra_keycaps.clear()
 	keys_hb.add_child(UIThemeHelper.make_keycap("WASD", "DIRIGIR"))
 	keys_hb.add_child(UIThemeHelper.make_keycap("ESPAÇO", "DRIFT"))
-	keys_hb.add_child(UIThemeHelper.make_keycap("C", "CÂMERA"))
-	keys_hb.add_child(UIThemeHelper.make_keycap("V", "CLIMA"))
-	keys_hb.add_child(UIThemeHelper.make_keycap("R", "RESET"))
+	var k_cam := UIThemeHelper.make_keycap("C", "CÂMERA")
+	var k_wea := UIThemeHelper.make_keycap("V", "CLIMA")
+	var k_rst := UIThemeHelper.make_keycap("R", "RESET")
+	keys_hb.add_child(k_cam)
+	keys_hb.add_child(k_wea)
+	keys_hb.add_child(k_rst)
 	keys_hb.add_child(UIThemeHelper.make_keycap("ESC", "PAUSA"))
-	bot_hb.add_child(keys_card)
+	_hud_extra_keycaps = [k_wea, k_rst]
+	bot_hb.add_child(_hud_keys_card)
 
 	var bot_sp := Control.new()
 	bot_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1443,7 +1461,44 @@ func _build_modern_race_hud() -> void:
 	bot_hb.add_child(bot_sp)
 
 	speedo = MotorsportSpeedometer.new()
+	speedo.custom_minimum_size = Vector2(192, 192)
 	bot_hb.add_child(speedo)
+
+	_apply_hud_responsive_layout()
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_apply_hud_responsive_layout):
+		vp.size_changed.connect(_apply_hud_responsive_layout)
+
+func _apply_hud_responsive_layout() -> void:
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var is_compact: bool = bool(m["is_compact"])
+	var is_narrow: bool = bool(m["is_narrow"])
+	var is_short: bool = bool(m["is_short"])
+	var sz: Vector2 = m["size"]
+	if _hud_root:
+		_hud_root.add_theme_constant_override("margin_left", int(m["margin_h"]))
+		_hud_root.add_theme_constant_override("margin_right", int(m["margin_h"]))
+		_hud_root.add_theme_constant_override("margin_top", int(m["margin_v"]))
+		_hud_root.add_theme_constant_override("margin_bottom", int(m["margin_v"]))
+	if _hud_lap_card:
+		_hud_lap_card.custom_minimum_size = Vector2(196 if is_narrow else 224, 0)
+	if _hud_map_card:
+		var map_sz: float = 136.0 if is_narrow else (162.0 if is_compact else 188.0)
+		_hud_map_card.custom_minimum_size = Vector2(map_sz, map_sz)
+	if speedo:
+		var sp_sz: float = 148.0 if is_narrow else (172.0 if is_compact else 198.0)
+		speedo.custom_minimum_size = Vector2(sp_sz, sp_sz)
+	if _hud_keys_card:
+		_hud_keys_card.visible = sz.x >= 720.0
+	for ek in _hud_extra_keycaps:
+		if ek and is_instance_valid(ek):
+			ek.visible = not is_narrow
+	if _hud_mini_lb:
+		_hud_mini_lb.visible = sz.y >= 560.0
+		_hud_mini_lb.custom_minimum_size = Vector2(184 if is_narrow else 204, 0)
+		var max_rows: int = 4 if is_short else 6
+		for i in range(_mini_lb_rows.size()):
+			_mini_lb_rows[i].set_meta("allow_show", i < max_rows)
 
 func _update_modern_hud() -> void:
 	var p_pos: int = int(_player_racer.get("position", 1))
@@ -1467,7 +1522,8 @@ func _update_modern_hud() -> void:
 		)
 		for i in range(_mini_lb_rows.size()):
 			var lbl := _mini_lb_rows[i]
-			if i < sorted.size():
+			var allowed: bool = bool(lbl.get_meta("allow_show", true))
+			if allowed and i < sorted.size():
 				var r: Dictionary = sorted[i]
 				var tag := "★ " if r["is_player"] else "   "
 				lbl.text = "%dº  %s%s" % [int(r["position"]), tag, str(r["name"])]

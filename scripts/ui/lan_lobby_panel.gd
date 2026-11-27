@@ -126,7 +126,8 @@ func _build_browser_view() -> void:
 	var hdr := Label.new()
 	hdr.text = "MULTIPLAYER WI-FI / LAN  •  ATÉ 12 JOGADORES"
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIThemeHelper.style_label(hdr, 20, Color.WHITE, true)
+	hdr.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(hdr, 18, Color.WHITE, true)
 	hdr_hb.add_child(hdr)
 
 	var lan := get_node_or_null("/root/LanManager")
@@ -135,24 +136,32 @@ func _build_browser_view() -> void:
 	ip_pill.add_theme_stylebox_override("panel", UIThemeHelper.make_pill_panel(Color(0.0, 0.88, 1.0, 0.14), FORZA_CYAN))
 	var ip_lbl := Label.new()
 	ip_lbl.text = "IP NO %s:  %s" % [str(wifi_info["friendly_name"]).to_upper(), str(wifi_info["primary_ip"])]
-	UIThemeHelper.style_label(ip_lbl, 12, FORZA_CYAN, true)
+	UIThemeHelper.style_label(ip_lbl, 11, FORZA_CYAN, true)
 	ip_pill.add_child(ip_lbl)
 	hdr_hb.add_child(ip_pill)
 
 	var body_hb := HBoxContainer.new()
 	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_hb.add_theme_constant_override("separation", 18)
+	body_hb.add_theme_constant_override("separation", 14)
 	_browser_view.add_child(body_hb)
 
-	# --- COLUNA ESQUERDA: PERFIL + CRIAR SALA + CONEXÃO DIRETA ---
+	# --- COLUNA ESQUERDA: PERFIL + CRIAR SALA + CONEXÃO DIRETA (COM SCROLL RESPONSIVO!) ---
 	var left_card := PanelContainer.new()
-	left_card.custom_minimum_size = Vector2(400, 0)
-	left_card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CORAL, true, 12, 22, 18))
+	left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_card.size_flags_stretch_ratio = 0.82
+	left_card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CORAL, true, 12, 16, 14))
 	body_hb.add_child(left_card)
 
+	var l_scroll := ScrollContainer.new()
+	l_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	l_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_card.add_child(l_scroll)
+
 	var lvb := VBoxContainer.new()
-	lvb.add_theme_constant_override("separation", 12)
-	left_card.add_child(lvb)
+	lvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lvb.add_theme_constant_override("separation", 9)
+	l_scroll.add_child(lvb)
 
 	var l_prof := Label.new()
 	l_prof.text = "IDENTIDADE DO PILOTO"
@@ -220,7 +229,8 @@ func _build_browser_view() -> void:
 	# --- COLUNA DIREITA: SALAS ENCONTRADAS AUTOMATICAMENTE NA REDE ---
 	var right_card := PanelContainer.new()
 	right_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CYAN, true, 12, 22, 18))
+	right_card.size_flags_stretch_ratio = 1.18
+	right_card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CYAN, true, 12, 18, 14))
 	body_hb.add_child(right_card)
 
 	var rvb := VBoxContainer.new()
@@ -292,12 +302,14 @@ func _build_lobby_view() -> void:
 
 	_lbl_lobby_title = Label.new()
 	_lbl_lobby_title.text = "SALA LAN"
-	UIThemeHelper.style_label(_lbl_lobby_title, 22, Color.WHITE, true)
+	_lbl_lobby_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(_lbl_lobby_title, 19, Color.WHITE, true)
 	t_vb.add_child(_lbl_lobby_title)
 
 	_lbl_lobby_ip = Label.new()
 	_lbl_lobby_ip.text = "IP: 127.0.0.1 : 28960"
-	UIThemeHelper.style_label(_lbl_lobby_ip, 12, FORZA_CYAN, true)
+	_lbl_lobby_ip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	UIThemeHelper.style_label(_lbl_lobby_ip, 11, FORZA_CYAN, true)
 	t_vb.add_child(_lbl_lobby_ip)
 
 	_lbl_lobby_count = Label.new()
@@ -368,16 +380,23 @@ func _build_lobby_view() -> void:
 	_players_list_vb.add_theme_constant_override("separation", 6)
 	p_scroll.add_child(_players_list_vb)
 
-	# Coluna Direita: Pista Selecionada + Bots Extras + Iniciar/Pronto
+	# Coluna Direita: Pista Selecionada + Bots Extras + Iniciar/Pronto (com scroll responsivo)
 	var c_card := PanelContainer.new()
 	c_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c_card.size_flags_stretch_ratio = 1.0
-	c_card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CYAN, true, 10, 20, 16))
+	c_card.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(FORZA_CYAN, true, 10, 16, 12))
 	body_hb.add_child(c_card)
 
+	var c_scroll := ScrollContainer.new()
+	c_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	c_card.add_child(c_scroll)
+
 	var cvb := VBoxContainer.new()
-	cvb.add_theme_constant_override("separation", 10)
-	c_card.add_child(cvb)
+	cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cvb.add_theme_constant_override("separation", 8)
+	c_scroll.add_child(cvb)
 
 	var t_nav := HBoxContainer.new()
 	t_nav.add_theme_constant_override("separation", 8)
@@ -556,7 +575,7 @@ func refresh_ui() -> void:
 	if _lbl_lobby_ip:
 		if is_host_flag:
 			var winfo: Dictionary = lan.get_wifi_network_info() if lan.has_method("get_wifi_network_info") else {"primary_ip": "127.0.0.1", "friendly_name": "WI-FI"}
-			_lbl_lobby_ip.text = "IP NO %s:  %s  •  PORTA %d  (OUTROS PCS NO MESMO WI-FI ENCONTRAM AUTOMATICAMENTE)" % [str(winfo["friendly_name"]).to_upper(), str(winfo["primary_ip"]), int(lan.active_port)]
+			_lbl_lobby_ip.text = "IP NO %s:  %s : %d" % [str(winfo["friendly_name"]).to_upper(), str(winfo["primary_ip"]), int(lan.active_port)]
 		else:
 			_lbl_lobby_ip.text = "CONECTADO VIA WI-FI  •  PORTA %d" % int(lan.active_port)
 	if _btn_copy_ip:

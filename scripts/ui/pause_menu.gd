@@ -11,6 +11,8 @@ signal main_menu_requested
 var backdrop: ColorRect
 var main_panel: PanelContainer
 var audio_panel: PanelContainer
+var audio_scroll: ScrollContainer
+var _root_hbox: HBoxContainer
 var btn_weather: Button
 
 var slider_master: HSlider
@@ -33,7 +35,24 @@ func _ready() -> void:
 	layer = 50
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
+	_apply_responsive_layout()
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_apply_responsive_layout):
+		vp.size_changed.connect(_apply_responsive_layout)
 	set_open(false)
+
+func _apply_responsive_layout() -> void:
+	var m := UIThemeHelper.get_responsive_metrics(self)
+	var sz: Vector2 = m["size"]
+	var max_h: float = maxf(sz.y - 56.0, 320.0)
+	if main_panel:
+		main_panel.custom_minimum_size = Vector2(clampf(sz.x * 0.28, 260.0, 330.0), 0.0)
+	if audio_panel:
+		audio_panel.custom_minimum_size = Vector2(clampf(sz.x * 0.30, 280.0, 355.0), 0.0)
+	if audio_scroll:
+		audio_scroll.custom_minimum_size = Vector2(0.0, minf(430.0, max_h - 48.0))
+	if _root_hbox:
+		_root_hbox.add_theme_constant_override("separation", 12 if m["is_compact"] else 18)
 
 func _build_ui() -> void:
 	backdrop = ColorRect.new()
@@ -45,17 +64,17 @@ func _build_ui() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.add_child(center)
 	
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 18)
-	center.add_child(hbox)
+	_root_hbox = HBoxContainer.new()
+	_root_hbox.add_theme_constant_override("separation", 16)
+	center.add_child(_root_hbox)
 	
 	# ==========================================================================
 	# PAINEL PRINCIPAL DE PAUSA
 	# ==========================================================================
 	main_panel = PanelContainer.new()
-	main_panel.custom_minimum_size = Vector2(340, 0)
-	main_panel.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(UIThemeHelper.COL_ACCENT_LIME, true, 12))
-	hbox.add_child(main_panel)
+	main_panel.custom_minimum_size = Vector2(310, 0)
+	main_panel.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(UIThemeHelper.COL_ACCENT_LIME, true, 12, 18, 14))
+	_root_hbox.add_child(main_panel)
 	
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
@@ -124,17 +143,23 @@ func _build_ui() -> void:
 	vb.add_child(btn_menu)
 	
 	# ==========================================================================
-	# PAINEL LATERAL DE ÁUDIO & VÍDEO AO VIVO
+	# PAINEL LATERAL DE ÁUDIO & VÍDEO AO VIVO (COM SCROLL RESPONSIVO)
 	# ==========================================================================
 	audio_panel = PanelContainer.new()
 	audio_panel.visible = false
-	audio_panel.custom_minimum_size = Vector2(360, 0)
-	audio_panel.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(UIThemeHelper.COL_ACCENT_CYAN, false, 12))
-	hbox.add_child(audio_panel)
+	audio_panel.custom_minimum_size = Vector2(330, 0)
+	audio_panel.add_theme_stylebox_override("panel", UIThemeHelper.make_glass_panel(UIThemeHelper.COL_ACCENT_CYAN, false, 12, 18, 14))
+	_root_hbox.add_child(audio_panel)
+	
+	audio_scroll = ScrollContainer.new()
+	audio_scroll.custom_minimum_size = Vector2(0, 410)
+	audio_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	audio_panel.add_child(audio_scroll)
 	
 	var avb := VBoxContainer.new()
-	avb.add_theme_constant_override("separation", 12)
-	audio_panel.add_child(avb)
+	avb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	avb.add_theme_constant_override("separation", 10)
+	audio_scroll.add_child(avb)
 	
 	var lbl_a := Label.new()
 	lbl_a.text = "ÁUDIO & VÍDEO"
