@@ -107,6 +107,9 @@ var lbl_banner: Label = null
 var lbl_weather: Label = null
 var _mini_lb_rows: Array[Label] = []
 var _banner_timer: float = 0.0
+var _hud_text_accum: float = 0.0
+var _last_hud_pos: int = -1
+var _last_hud_lap: int = -1
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
@@ -675,6 +678,18 @@ func _setup_weather_system() -> void:
 				weather_ctrl.cycle_weather()
 		)
 
+func _on_graphics_quality_changed(q: int) -> void:
+	# Reconstrói a pista (árvores FBX/low-poly, terreno texturizado, materiais) ANTES de aplicar ToonWorldHelper!
+	if track_spline and track_spline.has_method("rebuild_track"):
+		track_spline.rebuild_track()
+	for bc in _bot_cars:
+		if bc and is_instance_valid(bc) and bc.has_method("apply_car_data"):
+			var bdata: CarData = bc.car_data if bc.car_data else bc._load_default_car_data()
+			bc.apply_car_data(bdata, bc.active_paint_color)
+	super._on_graphics_quality_changed(q)
+	if weather_ctrl and weather_ctrl.has_method("_apply_weather"):
+		weather_ctrl._apply_weather()
+
 func _apply_weather_to_bots() -> void:
 	if not weather_ctrl:
 		return
@@ -840,7 +855,18 @@ func _process(delta: float) -> void:
 		if _banner_timer <= 0.0 and lbl_banner:
 			lbl_banner.visible = false
 
-	_update_modern_hud()
+	_hud_text_accum += delta
+	if _hud_text_accum >= 0.065: # 15 Hz para textos do HUD (economiza CPU de layout/fontes em Celeron!)
+		_hud_text_accum = 0.0
+		_update_modern_hud()
+	elif car and speedo:
+		speedo.speed_kmh = car.speed_kmh
+		speedo.rpm = car.current_rpm
+		speedo.gear_text = "R" if car.is_reversing else str(car.current_gear)
+		speedo.throttle = car.throttle_input
+		speedo.brake = car.brake_input
+		speedo.drift_deg = car.drift_angle_deg
+		speedo.is_drifting = car.is_drifting
 
 func _process_countdown(delta: float) -> void:
 	_countdown_timer -= delta

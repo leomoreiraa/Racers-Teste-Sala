@@ -166,12 +166,13 @@ static func _apply_skoda_visuals(
 		"extracted_wheel_mesh": null,
 		"wheel_material": null
 	}
+	var quality := _get_runtime_quality()
 	var tex_body_base := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_Fer_Body_baseColor.png")
-	var tex_body_norm := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_Fer_Body_normal.png")
+	var tex_body_norm := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_Fer_Body_normal.png") if quality >= 2 else null
 	var tex_int_base := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_SS_Interior_baseColor.png")
-	var tex_int_norm := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_SS_Interior_normal.png")
+	var tex_int_norm := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_SS_Interior_normal.png") if quality >= 2 else null
 	var tex_wheel_base := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_SS_Wheel_baseColor.png")
-	var tex_wheel_norm := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_SS_Wheel_normal.png")
+	var tex_wheel_norm := load_texture_safe("res://assets/skoda_ferat/textures/Sk_110_SS_Wheel_normal.png") if quality >= 2 else null
 	
 	var mat_paint_1 := _make_toon_mat(base_toon_material, paint_color, null, null, 0.85, Color(0.0, 0.96, 1.0, 1.0))
 	var mat_paint_2 := _make_toon_mat(base_toon_material, paint_color.darkened(0.28), null, null, 0.8, Color(0.0, 0.96, 1.0, 1.0))
@@ -411,6 +412,16 @@ static func _duplicate_as_tinted_standard(orig_mat: Material, tint: Color) -> St
 	mat.albedo_color = tint
 	return mat
 
+static func _get_runtime_quality() -> int:
+	if Engine.is_editor_hint():
+		return 2
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree and tree.root:
+		var reg := tree.root.get_node_or_null("GameRegistry")
+		if reg and "graphics_quality" in reg:
+			return int(reg.graphics_quality)
+	return 0
+
 static func _make_toon_mat(
 	base_toon_material: ShaderMaterial,
 	col: Color,
@@ -419,6 +430,7 @@ static func _make_toon_mat(
 	spec: float,
 	rim_color: Color
 ) -> ShaderMaterial:
+	var quality := _get_runtime_quality()
 	var mat: ShaderMaterial
 	if base_toon_material:
 		mat = base_toon_material.duplicate() as ShaderMaterial
@@ -426,7 +438,7 @@ static func _make_toon_mat(
 		mat = ShaderMaterial.new()
 		if ResourceLoader.exists(TOON_SHADER_PATH):
 			mat.shader = load(TOON_SHADER_PATH)
-		if ResourceLoader.exists(OUTLINE_SHADER_PATH):
+		if quality >= 1 and ResourceLoader.exists(OUTLINE_SHADER_PATH):
 			var out_mat := ShaderMaterial.new()
 			out_mat.shader = load(OUTLINE_SHADER_PATH)
 			out_mat.set_shader_parameter("outline_color", Color(0.01, 0.01, 0.02, 1.0))
@@ -436,14 +448,22 @@ static func _make_toon_mat(
 		mat.set_shader_parameter("steps", 3.0)
 		mat.set_shader_parameter("shadow_tint", Color(0.24, 0.05, 0.42, 1.0))
 		mat.set_shader_parameter("shadow_tint_amount", 0.55)
-		mat.set_shader_parameter("use_rim", true)
+		mat.set_shader_parameter("use_rim", quality >= 1)
 		mat.set_shader_parameter("rim_amount", 2.0)
+
+	# No modo ULTRA LEVE (CELERON), desliga next_pass outline e normal maps para cortar pela metade os vértices de todos os 12 carros!
+	if quality == 0:
+		mat.next_pass = null
+		mat.set_shader_parameter("use_rim", false)
+		mat.set_shader_parameter("specular", 0.0)
+	else:
+		mat.set_shader_parameter("specular", spec)
+		mat.set_shader_parameter("rim_color", rim_color)
+
 	mat.set_shader_parameter("albedo_color", col)
-	mat.set_shader_parameter("specular", spec)
-	mat.set_shader_parameter("rim_color", rim_color)
 	if albedo_tex:
 		mat.set_shader_parameter("albedo_texture", albedo_tex)
-	if norm_tex:
+	if quality >= 2 and norm_tex:
 		mat.set_shader_parameter("normal_texture", norm_tex)
 		mat.set_shader_parameter("normal_strength", 0.55)
 	else:

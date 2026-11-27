@@ -435,9 +435,45 @@ func launch_race(target_scene_path: String) -> void:
 func _setup_garage_cartoon_shader() -> void:
 	var reg := get_node_or_null("/root/GameRegistry")
 	var is_on: bool = reg.cartoon_shader_enabled if reg else true
+	var q: int = int(reg.graphics_quality) if (reg and "graphics_quality" in reg) else 0
 	call_deferred("_apply_garage_toon_shader", is_on)
+	call_deferred("_apply_garage_performance", q)
 	if reg and not reg.cartoon_shader_changed.is_connected(_apply_garage_toon_shader):
 		reg.cartoon_shader_changed.connect(_apply_garage_toon_shader)
+	if reg and reg.has_signal("graphics_quality_changed") and not reg.graphics_quality_changed.is_connected(_on_garage_quality_changed):
+		reg.graphics_quality_changed.connect(_on_garage_quality_changed)
+
+func _on_garage_quality_changed(q: int) -> void:
+	_apply_garage_performance(q)
+	var reg := get_node_or_null("/root/GameRegistry")
+	_apply_garage_toon_shader(reg.cartoon_shader_enabled if reg else true)
+
+func _apply_garage_performance(quality: int) -> void:
+	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if we and we.environment:
+		we.environment.glow_enabled = (quality >= 2)
+	var key_l := get_node_or_null("KeyLight") as DirectionalLight3D
+	if key_l:
+		key_l.shadow_enabled = (quality >= 1)
+	var extra_lights := [
+		get_node_or_null("TurntableSpot"),
+		get_node_or_null("CarUnderglow"),
+		get_node_or_null("Environment/GarageDoor/WarningLight"),
+		tail_left,
+		tail_right
+	]
+	for nl in extra_lights:
+		if nl is Light3D:
+			(nl as Light3D).visible = (quality >= 1)
+	if head_left: head_left.visible = headlights_active and (quality >= 1)
+	if head_right: head_right.visible = headlights_active and (quality >= 1)
+	if tail_left: tail_left.visible = headlights_active and (quality >= 1)
+	if tail_right: tail_right.visible = headlights_active and (quality >= 1)
+	# Reconstrói materiais do carro na garagem para refletir outlines/normals ao trocar de perfil!
+	if current_car_data:
+		var saved_paint := current_paint_color
+		load_car(current_car_data)
+		set_paint_color(saved_paint)
 
 func _apply_garage_toon_shader(enabled: bool) -> void:
 	ToonWorldHelper.apply_toon_to_scene(self, enabled)

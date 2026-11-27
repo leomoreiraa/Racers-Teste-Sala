@@ -54,14 +54,16 @@ vec2 pattern_uv(vec2 uv, vec2 screen_uv){
 
 float shape_value(float value, vec2 uv, vec2 screen_size){
 	float aspect = screen_size.y / screen_size.x;
-	vec2 pattern_uv = uv * pattern_tiling * vec2(1.0, aspect);
-	float shadow_pattern = texture(pattern_texture, pattern_uv).r;
+	vec2 p_uv = uv * pattern_tiling * vec2(1.0, aspect);
+	float shadow_pattern = texture(pattern_texture, p_uv).r;
 	shadow_pattern = clamp(smoothstep(shadow_pattern - pattern_smoothness, shadow_pattern + pattern_smoothness, value + pattern_amount), 0.0, value + pattern_amount);
 	return shadow_pattern;
 }
 
 void vertex() {
-	node_position = (PROJECTION_MATRIX * vec4(NODE_POSITION_VIEW, 1.0));
+	if (use_pattern) {
+		node_position = (PROJECTION_MATRIX * vec4(NODE_POSITION_VIEW, 1.0));
+	}
 }
 
 void fragment() {
@@ -70,12 +72,11 @@ void fragment() {
 	if (use_alpha_scissor && albedo.a < alpha_scissor_threshold) {
 		discard;
 	}
-	vec4 normal_map = texture(normal_texture, scaled_uv);
-
 	ALBEDO = albedo.rgb;
-
-	NORMAL_MAP = mix(vec3(0.5,0.5,1.0), normal_map.rgb, normal_strength);
-
+	if (normal_strength > 0.005) {
+		vec4 normal_map = texture(normal_texture, scaled_uv);
+		NORMAL_MAP = mix(vec3(0.5,0.5,1.0), normal_map.rgb, normal_strength);
+	}
 	SPECULAR = specular;
 }
 
@@ -111,5 +112,7 @@ void light () {
 	}
 
 	DIFFUSE_LIGHT += diffuse;
-	SPECULAR_LIGHT += vec3(pow(light, 50.0)) * specular;
+	if (specular > 0.005) {
+		SPECULAR_LIGHT += vec3(pow(light, 50.0)) * specular;
+	}
 }

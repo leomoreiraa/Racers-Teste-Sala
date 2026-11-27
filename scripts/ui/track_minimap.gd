@@ -13,6 +13,9 @@ extends Control
 @export var draw_background_card: bool = true
 
 var _world_points: PackedVector2Array = PackedVector2Array()
+var _cached_map_pts: PackedVector2Array = PackedVector2Array()
+var _cached_map_size: Vector2 = Vector2.ZERO
+var _redraw_accum: float = 0.0
 var _is_closed: bool = false
 var _bounds_min: Vector2 = Vector2(-50, -50)
 var _bounds_max: Vector2 = Vector2(50, 50)
@@ -132,9 +135,12 @@ func _recompute_bounds() -> void:
 	_bounds_min = min_v
 	_bounds_max = max_v
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _car != null:
-		queue_redraw()
+		_redraw_accum += delta
+		if _redraw_accum >= 0.05: # 20 Hz suave (3x menos custo de CPU 2D!)
+			_redraw_accum = 0.0
+			queue_redraw()
 
 func _world_to_map(wp: Vector2) -> Vector2:
 	var pad: float = 18.0
@@ -154,15 +160,16 @@ func _draw() -> void:
 		draw_rect(rect, Color(0.0, 0.90, 1.0, 0.45), false, 1.5)
 		
 	if _world_points.size() >= 2:
-		var map_pts := PackedVector2Array()
-		map_pts.resize(_world_points.size())
-		for i in range(_world_points.size()):
-			map_pts[i] = _world_to_map(_world_points[i])
+		if _cached_map_size != size or _cached_map_pts.size() != _world_points.size():
+			_cached_map_size = size
+			_cached_map_pts.resize(_world_points.size())
+			for i in range(_world_points.size()):
+				_cached_map_pts[i] = _world_to_map(_world_points[i])
 			
 		# Sombra/contorno escuro do asfalto
-		draw_polyline(map_pts, road_outline_color, 9.0, true)
+		draw_polyline(_cached_map_pts, road_outline_color, 9.0, true)
 		# Traçado luminoso da pista
-		draw_polyline(map_pts, road_color, 4.5, true)
+		draw_polyline(_cached_map_pts, road_color, 4.5, true)
 		
 	# Marcação da Largada
 	if _has_start:

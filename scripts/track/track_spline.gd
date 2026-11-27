@@ -339,9 +339,18 @@ func _do_deferred_rebuild() -> void:
 	_rebuild_pending = false
 	rebuild_track()
 
+func _get_runtime_quality() -> int:
+	if Engine.is_editor_hint():
+		return 2
+	var reg := get_node_or_null("/root/GameRegistry")
+	if reg and "graphics_quality" in reg:
+		return int(reg.graphics_quality)
+	return 0
+
 func rebuild_track() -> void:
 	if not is_inside_tree() or curve == null or curve.point_count < 2:
 		return
+	var quality := _get_runtime_quality()
 		
 	var container := get_node_or_null("_GeneratedTrack")
 	if container:
@@ -353,7 +362,7 @@ func rebuild_track() -> void:
 	add_child(container)
 	
 	var bake_curve: Curve3D = curve.duplicate()
-	bake_curve.bake_interval = 0.4
+	bake_curve.bake_interval = 0.4 if quality >= 2 else (0.7 if quality == 1 else 1.0)
 	if closed_loop and bake_curve.point_count >= 3:
 		var first_pt := bake_curve.get_point_position(0)
 		var last_pt := bake_curve.get_point_position(bake_curve.point_count - 1)
@@ -365,7 +374,12 @@ func rebuild_track() -> void:
 	if total_len < 2.0:
 		return
 		
-	var steps: int = maxi(int(total_len / maxf(step_length, 1.0)), 8)
+	var eff_step: float = step_length
+	if quality == 0:
+		eff_step = maxf(step_length, 4.5)
+	elif quality == 1:
+		eff_step = maxf(step_length, 3.5)
+	var steps: int = maxi(int(total_len / maxf(eff_step, 1.0)), 8)
 	var samples: Array[Dictionary] = []
 	for i in range(steps + 1):
 		var dist: float = (float(i) / float(steps)) * total_len
@@ -652,9 +666,11 @@ func _build_surrounding_terrain_and_nature(container: Node3D, samples: Array[Dic
 	
 	var span_x: float = max_x - min_x
 	var span_z: float = max_z - min_z
-	var cell: float = clampf(maxf(span_x, span_z) / 36.0, 7.5, 16.0)
-	var cols: int = clampi(int(ceil(span_x / cell)), 14, 38)
-	var rows: int = clampi(int(ceil(span_z / cell)), 14, 38)
+	var q_terr := _get_runtime_quality()
+	var max_grid: int = 20 if q_terr == 0 else (28 if q_terr == 1 else 38)
+	var cell: float = clampf(maxf(span_x, span_z) / float(max_grid), 7.5, 22.0)
+	var cols: int = clampi(int(ceil(span_x / cell)), 12, max_grid)
+	var rows: int = clampi(int(ceil(span_z / cell)), 12, max_grid)
 	var dx: float = span_x / float(cols)
 	var dz: float = span_z / float(rows)
 	
@@ -762,6 +778,8 @@ func _build_surrounding_terrain_and_nature(container: Node3D, samples: Array[Dic
 	terr_mi.name = "TerrainMesh"
 	terr_mi.mesh = terr_mesh
 	terr_mi.material_override = _make_terrain_material()
+	if q_terr < 2:
+		terr_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	container.add_child(terr_mi)
 	
 	var terr_body := StaticBody3D.new()
@@ -807,6 +825,7 @@ func _build_bridge_pillars_and_underpass_lights(
 	dz: float,
 	road_clear_half_w: float
 ) -> void:
+	var quality := _get_runtime_quality()
 	var concrete_mat := _make_deck_material()
 	var pillar_root := Node3D.new()
 	pillar_root.name = "BridgePillarsAndLights"
@@ -814,13 +833,17 @@ func _build_bridge_pillars_and_underpass_lights(
 	
 	var lamp_mat := StandardMaterial3D.new()
 	lamp_mat.albedo_color = Color(1.0, 0.96, 0.85)
-	lamp_mat.emission_enabled = true
-	lamp_mat.emission = Color(1.0, 0.94, 0.78)
-	lamp_mat.emission_energy_multiplier = 3.2
+	lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	
 	var last_pillar_dist: float = -999.0
 	var last_light_dist: float = -999.0
 	var pillar_offset_x: float = road_width * 0.42
+	var underpass_lights_spawned: int = 0
+	var max_underpass_lights: int = 0 if quality == 0 else (4 if quality == 1 else 16)
+	
+	var cap_transforms: Array[Transform3D] = []
+	var col_transforms: Array[Transform3D] = []
+	var lamp_transforms: Array[Transform3D] = []
 	
 	for s in samples:
 		var pos: Vector3 = s["pos"]
@@ -830,73 +853,47 @@ func _build_bridge_pillars_and_underpass_lights(
 		var terr_y: float = _sample_terrain_height(pos.x, pos.z, grid_verts, cols, rows, min_x, min_z, dx, dz)
 		var clearance: float = deck_bottom_y - terr_y
 		
-		# 1. ILUMINAÇÃO AUTOMÁTICA EMBAIXO DE VIADUTOS (quando há pista passando por baixo!)
-		if add_underpass_lights and (dist - last_light_dist) >= 10.0:
+		# 1. ILUMINAÇÃO AUTOMÁTICA EMBAIXO DE VIADUTOS (batched MultiMesh + limite de OmniLights!)
+		if add_underpass_lights and (dist - last_light_dist) >= 12.0:
 			if _is_point_over_lower_road(pos.x, pos.y, pos.z, track_pts, road_clear_half_w + 2.0):
 				last_light_dist = dist
-				var fixture := MeshInstance3D.new()
-				var fbox := BoxMesh.new()
-				fbox.size = Vector3(road_width * 0.55, 0.16, 0.55)
-				fixture.mesh = fbox
-				fixture.material_override = lamp_mat
-				fixture.position = Vector3(pos.x, deck_bottom_y - 0.08, pos.z)
 				var fwd_v: Vector3 = s["fwd"] if s.has("fwd") else Vector3.FORWARD
-				fixture.basis = Basis(right, Vector3.UP, -fwd_v).orthonormalized()
-				pillar_root.add_child(fixture)
+				var lamp_b := Basis(right, Vector3.UP, -fwd_v).orthonormalized()
+				lamp_transforms.append(Transform3D(lamp_b, Vector3(pos.x, deck_bottom_y - 0.08, pos.z)))
+				if underpass_lights_spawned < max_underpass_lights:
+					underpass_lights_spawned += 1
+					var light := OmniLight3D.new()
+					light.position = Vector3(pos.x, deck_bottom_y - 0.65, pos.z)
+					light.light_color = Color(1.0, 0.94, 0.82)
+					light.light_energy = 3.2
+					light.omni_range = 18.0
+					light.shadow_enabled = false
+					pillar_root.add_child(light)
 				
-				var light := OmniLight3D.new()
-				light.position = Vector3(pos.x, deck_bottom_y - 0.65, pos.z)
-				light.light_color = Color(1.0, 0.94, 0.82)
-				light.light_energy = 3.2
-				light.omni_range = 18.0
-				light.shadow_enabled = false
-				pillar_root.add_child(light)
-				
-		# 2. PILARES DE CONCRETO PBR PARA PONTES E VIADUTOS
+		# 2. PILARES DE CONCRETO PARA PONTES (BATCHED VIA MULTIMESH = 2 DRAW CALLS NO TOTAL!)
 		if generate_bridge_pillars and clearance > 1.8 and (dist - last_pillar_dist) >= pillar_spacing:
 			var left_p: Vector3 = pos - right * pillar_offset_x
 			var right_p: Vector3 = pos + right * pillar_offset_x
 			var left_blocked := _is_point_over_lower_road(left_p.x, pos.y, left_p.z, track_pts, road_clear_half_w + 1.5)
 			var right_blocked := _is_point_over_lower_road(right_p.x, pos.y, right_p.z, track_pts, road_clear_half_w + 1.5)
-			
-			# Se ambos os lados caem exatamente sobre a pista de baixo, pula este vão (o viaduto vence o vão livre!)
 			if left_blocked and right_blocked:
 				continue
-				
 			last_pillar_dist = dist
-			
-			# Viga transversal sob o tabuleiro da ponte
-			var cap := MeshInstance3D.new()
-			var cap_box := BoxMesh.new()
-			cap_box.size = Vector3(road_width + 1.2, 0.85, 1.5)
-			cap.mesh = cap_box
-			cap.material_override = concrete_mat
-			cap.position = Vector3(pos.x, deck_bottom_y - 0.42, pos.z)
 			var fwd_v: Vector3 = s["fwd"] if s.has("fwd") else Vector3.FORWARD
-			cap.basis = Basis(right, Vector3.UP, -fwd_v).orthonormalized()
-			pillar_root.add_child(cap)
+			var cap_b := Basis(right, Vector3.UP, -fwd_v).orthonormalized()
+			cap_transforms.append(Transform3D(cap_b, Vector3(pos.x, deck_bottom_y - 0.42, pos.z)))
 			
-			# Colunas duplas de concreto descendo até o terreno (com colisão!)
 			for side_info in [[left_p, left_blocked], [right_p, right_blocked]]:
 				if side_info[1]:
 					continue
 				var sp_pos: Vector3 = side_info[0]
 				var ground_y: float = _sample_terrain_height(sp_pos.x, sp_pos.z, grid_verts, cols, rows, min_x, min_z, dx, dz)
 				var h: float = maxf((deck_bottom_y - 0.3) - (ground_y - 2.0), 2.0)
+				var col_center := Vector3(sp_pos.x, (deck_bottom_y - 0.3) - h * 0.5, sp_pos.z)
+				col_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, h, 1.0)), col_center))
 				
 				var col_body := StaticBody3D.new()
-				col_body.position = Vector3(sp_pos.x, (deck_bottom_y - 0.3) - h * 0.5, sp_pos.z)
-				
-				var col_mi := MeshInstance3D.new()
-				var cyl := CylinderMesh.new()
-				cyl.top_radius = 0.72
-				cyl.bottom_radius = 0.88
-				cyl.height = h
-				cyl.radial_segments = 12
-				col_mi.mesh = cyl
-				col_mi.material_override = concrete_mat
-				col_body.add_child(col_mi)
-				
+				col_body.position = col_center
 				var cs := CollisionShape3D.new()
 				var cs_cyl := CylinderShape3D.new()
 				cs_cyl.radius = 0.82
@@ -904,6 +901,28 @@ func _build_bridge_pillars_and_underpass_lights(
 				cs.shape = cs_cyl
 				col_body.add_child(cs)
 				pillar_root.add_child(col_body)
+
+	var draw_dist: float = 175.0 if quality == 0 else (240.0 if quality == 1 else 420.0)
+	var bridge_shadows: bool = (quality >= 2)
+	if not cap_transforms.is_empty():
+		var cap_box := BoxMesh.new()
+		cap_box.size = Vector3(road_width + 1.2, 0.85, 1.5)
+		cap_box.material = concrete_mat
+		_spawn_fast_multimesh(pillar_root, "BridgeCapsMM", cap_box, cap_transforms, bridge_shadows, draw_dist)
+	if not col_transforms.is_empty():
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.72
+		cyl.bottom_radius = 0.88
+		cyl.height = 1.0
+		cyl.radial_segments = 8 if quality == 0 else 12
+		cyl.rings = 1
+		cyl.material = concrete_mat
+		_spawn_fast_multimesh(pillar_root, "BridgeColumnsMM", cyl, col_transforms, bridge_shadows, draw_dist)
+	if not lamp_transforms.is_empty():
+		var fbox := BoxMesh.new()
+		fbox.size = Vector3(road_width * 0.55, 0.16, 0.55)
+		fbox.material = lamp_mat
+		_spawn_fast_multimesh(pillar_root, "UnderpassLampsMM", fbox, lamp_transforms, false, draw_dist)
 
 func _add_terrain_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, c_low: Color, c_high: Color, c_peak: Color) -> void:
 	for v in [a, b, c]:
@@ -933,68 +952,94 @@ func _scatter_nature_multimesh(container: Node3D, grid_verts: Array[Vector3], gr
 		valid_indices[i] = valid_indices[j]
 		valid_indices[j] = tmp
 		
-	var pine_buckets: Array[Array] = [[], [], []] # 3 variações de pinheiros 3D reais!
+	var quality := _get_runtime_quality()
+	var pine_buckets: Array[Array] = [[], [], []]
+	var celeron_tree_transforms: Array[Transform3D] = []
 	var shrub_transforms: Array[Transform3D] = []
 	var rock_transforms: Array[Transform3D] = []
 	
-	var max_trees: int = clampi(int(360.0 * tree_density), 0, 520)
+	var base_tree_cap: float = 95.0 if quality == 0 else (160.0 if quality == 1 else 360.0)
+	var max_trees: int = clampi(int(base_tree_cap * tree_density), 0, 520)
+	var max_shrubs: int = 0 if quality == 0 else (50 if quality == 1 else 200)
+	var max_rocks: int = 20 if quality == 0 else (35 if quality == 1 else 80)
 	var total_trees: int = 0
 	
 	for vi in valid_indices:
 		var base_p: Vector3 = grid_verts[vi]
 		if total_trees < max_trees:
 			var p := base_p + Vector3(rng.randf_range(-4.5, 4.5), -0.35, rng.randf_range(-4.5, 4.5))
-			var s: float = rng.randf_range(2.2, 3.8)
+			var s: float = rng.randf_range(1.0, 1.55) if quality == 0 else rng.randf_range(2.2, 3.8)
 			var h_s: float = s * rng.randf_range(0.92, 1.25)
 			var rot_y: float = rng.randf_range(0.0, TAU)
 			var basis := Basis(Vector3.UP, rot_y).scaled(Vector3(s, h_s, s))
-			var bucket_idx: int = rng.randi_range(0, 2)
-			pine_buckets[bucket_idx].append(Transform3D(basis, p))
+			if quality == 0:
+				celeron_tree_transforms.append(Transform3D(basis, p))
+			else:
+				var bucket_idx: int = rng.randi_range(0, 2)
+				pine_buckets[bucket_idx].append(Transform3D(basis, p))
 			total_trees += 1
 			
-		if shrub_transforms.size() < 200 and rng.randf() < 0.25 * tree_density:
+		if shrub_transforms.size() < max_shrubs and rng.randf() < 0.25 * tree_density:
 			var sp := base_p + Vector3(rng.randf_range(-3.8, 3.8), -0.18, rng.randf_range(-3.8, 3.8))
 			var ss: float = rng.randf_range(1.1, 2.2)
 			var sb := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(ss, ss * 0.68, ss))
 			shrub_transforms.append(Transform3D(sb, sp))
 			
-		if rock_transforms.size() < 80 and rng.randf() < 0.10:
+		if rock_transforms.size() < max_rocks and rng.randf() < 0.10:
 			var rp := base_p + Vector3(rng.randf_range(-3.2, 3.2), -0.25, rng.randf_range(-3.2, 3.2))
 			var rs: float = rng.randf_range(0.9, 2.3)
 			var rb := Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), rng.randf_range(0.0, TAU), rng.randf_range(-0.25, 0.25)))
 			rb = rb.scaled(Vector3(rs, rs * rng.randf_range(0.55, 0.9), rs))
 			rock_transforms.append(Transform3D(rb, rp))
 			
-	# Materiais reais dos pinheiros (casca marrom escura PBR 1K + folhas verde-pinheiro com Alpha Scissor)
-	var bark_mat := StandardMaterial3D.new()
-	bark_mat.albedo_texture = _load_tex_safe("res://assets/realistic/textures/bark/Diffuse.jpg")
-	bark_mat.normal_texture = _load_tex_safe("res://assets/realistic/textures/bark/nor_gl.jpg")
-	bark_mat.normal_enabled = bark_mat.normal_texture != null
-	bark_mat.albedo_color = Color(0.36, 0.22, 0.13, 1.0)
-	bark_mat.roughness = 0.95
-	bark_mat.metallic = 0.0
-	
-	var leaves_mat := StandardMaterial3D.new()
-	leaves_mat.albedo_texture = _load_tex_safe("res://assets/realistic/models/pine_trees/textures/PineTree_Leaves.png")
-	# A textura PineTree_Leaves.png do Quaternius é branca (máscara), feita para ser tingida de verde-pinheiro!
-	leaves_mat.albedo_color = Color(0.13, 0.32, 0.14)
-	leaves_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	leaves_mat.alpha_scissor_threshold = 0.45
-	leaves_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	leaves_mat.roughness = 0.88
-	
-	var pine_paths: Array[String] = [
-		"res://assets/realistic/models/pine_trees/PineTree_1.fbx",
-		"res://assets/realistic/models/pine_trees/PineTree_2.fbx",
-		"res://assets/realistic/models/pine_trees/PineTree_3.fbx"
-	]
-	for b_idx in range(3):
-		var xforms: Array[Transform3D] = []
-		for t in pine_buckets[b_idx]:
-			xforms.append(t as Transform3D)
-		if xforms.is_empty():
-			continue
-		_spawn_pine_fbx_multimesh(container, "ForestPine_%d" % (b_idx + 1), pine_paths[b_idx], xforms, bark_mat, leaves_mat)
+	if quality == 0:
+		# MODO CELERON: Árvores low-poly sólidas (1 único Draw Call, ZERO alpha-scissor discard, ZERO sombra!)
+		if not celeron_tree_transforms.is_empty():
+			var canopy_mesh := _build_merged_pine_canopy_mesh()
+			_spawn_fast_multimesh(container, "ForestPineFast", canopy_mesh, celeron_tree_transforms, false, 155.0)
+			var trunk_mesh := CylinderMesh.new()
+			trunk_mesh.top_radius = 0.26; trunk_mesh.bottom_radius = 0.42; trunk_mesh.height = 3.2; trunk_mesh.radial_segments = 5; trunk_mesh.rings = 1
+			var tmat := StandardMaterial3D.new()
+			tmat.albedo_color = Color(0.32, 0.20, 0.12)
+			tmat.roughness = 0.95
+			trunk_mesh.material = tmat
+			var trunk_xforms: Array[Transform3D] = []
+			for tx in celeron_tree_transforms:
+				trunk_xforms.append(tx.translated_local(Vector3(0.0, 1.5, 0.0)))
+			_spawn_fast_multimesh(container, "ForestTrunksFast", trunk_mesh, trunk_xforms, false, 150.0)
+	else:
+		# Materiais dos pinheiros FBX (sem normal map no modo Leve e sem sombra nas árvores no modo Leve!)
+		var bark_mat := StandardMaterial3D.new()
+		bark_mat.albedo_texture = _load_tex_safe("res://assets/realistic/textures/bark/Diffuse.jpg")
+		if quality >= 2:
+			bark_mat.normal_texture = _load_tex_safe("res://assets/realistic/textures/bark/nor_gl.jpg")
+			bark_mat.normal_enabled = bark_mat.normal_texture != null
+		bark_mat.albedo_color = Color(0.36, 0.22, 0.13, 1.0)
+		bark_mat.roughness = 0.95
+		bark_mat.metallic = 0.0
+		
+		var leaves_mat := StandardMaterial3D.new()
+		leaves_mat.albedo_texture = _load_tex_safe("res://assets/realistic/models/pine_trees/textures/PineTree_Leaves.png")
+		leaves_mat.albedo_color = Color(0.13, 0.32, 0.14)
+		leaves_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		leaves_mat.alpha_scissor_threshold = 0.45
+		leaves_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		leaves_mat.roughness = 0.88
+		
+		var pine_paths: Array[String] = [
+			"res://assets/realistic/models/pine_trees/PineTree_1.fbx",
+			"res://assets/realistic/models/pine_trees/PineTree_2.fbx",
+			"res://assets/realistic/models/pine_trees/PineTree_3.fbx"
+		]
+		var tree_shadows: bool = (quality >= 2)
+		var tree_dist: float = 195.0 if quality == 1 else 320.0
+		for b_idx in range(3):
+			var xforms: Array[Transform3D] = []
+			for t in pine_buckets[b_idx]:
+				xforms.append(t as Transform3D)
+			if xforms.is_empty():
+				continue
+			_spawn_pine_fbx_multimesh(container, "ForestPine_%d" % (b_idx + 1), pine_paths[b_idx], xforms, bark_mat, leaves_mat, tree_shadows, tree_dist)
 		
 	# Arbustos Low-Poly (1 Draw Call, sem sombra)
 	if not shrub_transforms.is_empty():
@@ -1023,7 +1068,7 @@ func _scatter_nature_multimesh(container: Node3D, grid_verts: Array[Vector3], gr
 		rock_mesh.material = rock_mat
 		_spawn_fast_multimesh(container, "ForestRocks", rock_mesh, rock_transforms, false, 180.0)
 
-func _spawn_pine_fbx_multimesh(container: Node3D, node_name: String, fbx_path: String, transforms: Array[Transform3D], bark_mat: Material, leaves_mat: Material) -> void:
+func _spawn_pine_fbx_multimesh(container: Node3D, node_name: String, fbx_path: String, transforms: Array[Transform3D], bark_mat: Material, leaves_mat: Material, cast_shadows: bool = false, max_dist: float = 200.0) -> void:
 	var packed := _load_scene_safe(fbx_path)
 	if not packed:
 		return
@@ -1042,8 +1087,7 @@ func _spawn_pine_fbx_multimesh(container: Node3D, node_name: String, fbx_path: S
 				mesh_copy.surface_set_material(s_idx, bark_mat)
 			else:
 				mesh_copy.surface_set_material(s_idx, leaves_mat)
-		# A malha FBX já tem Y-up (altura 4.5m), então usamos transforms diretamente sem a rotação +90° em X do nó FBX!
-		_spawn_fast_multimesh(container, "%s_%d" % [node_name, m_idx], mesh_copy, transforms, true, 320.0)
+		_spawn_fast_multimesh(container, "%s_%d" % [node_name, m_idx], mesh_copy, transforms, cast_shadows, max_dist)
 	temp.free()
 
 func _build_merged_pine_canopy_mesh() -> ArrayMesh:
@@ -1163,13 +1207,15 @@ func _append_quad_cw(faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vecto
 	faces.append(a); faces.append(c); faces.append(d)
 
 func _make_road_material() -> StandardMaterial3D:
+	var quality := _get_runtime_quality()
 	var m := StandardMaterial3D.new()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/asphalt/Diffuse.jpg")
-	m.normal_texture = _load_tex_safe("res://assets/realistic/textures/asphalt/nor_gl.jpg")
-	m.normal_enabled = m.normal_texture != null
-	m.normal_scale = 1.15
-	m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/asphalt/Rough.jpg")
+	if quality >= 2:
+		m.normal_texture = _load_tex_safe("res://assets/realistic/textures/asphalt/nor_gl.jpg")
+		m.normal_enabled = m.normal_texture != null
+		m.normal_scale = 1.15
+		m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/asphalt/Rough.jpg")
 	m.uv1_scale = Vector3(2.2, 2.2, 1.0)
 	match theme:
 		TrackTheme.ASFALTO_CLASSICO:
@@ -1180,36 +1226,44 @@ func _make_road_material() -> StandardMaterial3D:
 			m.roughness = 0.86
 		TrackTheme.TERRA_RALLY:
 			m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/terrain/Diffuse.jpg")
-			m.normal_texture = _load_tex_safe("res://assets/realistic/textures/terrain/nor_gl.jpg")
+			if quality >= 2:
+				m.normal_texture = _load_tex_safe("res://assets/realistic/textures/terrain/nor_gl.jpg")
 			m.albedo_color = Color(0.74, 0.58, 0.42, 1.0)
 			m.roughness = 0.96
 	return m
 
 func _make_terrain_material() -> StandardMaterial3D:
+	var quality := _get_runtime_quality()
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/terrain/Diffuse.jpg")
-	m.normal_texture = _load_tex_safe("res://assets/realistic/textures/terrain/nor_gl.jpg")
-	m.normal_enabled = m.normal_texture != null
-	m.normal_scale = 1.25
-	m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/terrain/Rough.jpg")
+	if quality >= 1:
+		m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/terrain/Diffuse.jpg")
+	else:
+		m.vertex_color_use_as_albedo = true
+	if quality >= 2:
+		m.normal_texture = _load_tex_safe("res://assets/realistic/textures/terrain/nor_gl.jpg")
+		m.normal_enabled = m.normal_texture != null
+		m.normal_scale = 1.25
+		m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/terrain/Rough.jpg")
 	m.roughness = 0.95
 	match theme:
 		TrackTheme.TERRA_RALLY:
-			m.albedo_color = Color(0.84, 0.70, 0.54, 1.0)
+			m.albedo_color = Color(0.84, 0.70, 0.54, 1.0) if quality >= 1 else Color.WHITE
 		_:
-			# Gramado de floresta verde-musgo realista
-			m.albedo_color = Color(0.54, 0.72, 0.46, 1.0)
+			m.albedo_color = Color(0.54, 0.72, 0.46, 1.0) if quality >= 1 else Color.WHITE
 	return m
 
 func _make_deck_material() -> StandardMaterial3D:
+	var quality := _get_runtime_quality()
 	var m := StandardMaterial3D.new()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Diffuse.jpg")
-	m.normal_texture = _load_tex_safe("res://assets/realistic/textures/concrete/nor_gl.jpg")
-	m.normal_enabled = m.normal_texture != null
-	m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Rough.jpg")
+	if quality >= 1:
+		m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Diffuse.jpg")
+	if quality >= 2:
+		m.normal_texture = _load_tex_safe("res://assets/realistic/textures/concrete/nor_gl.jpg")
+		m.normal_enabled = m.normal_texture != null
+		m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Rough.jpg")
 	m.uv1_scale = Vector3(1.5, 1.5, 1.0)
-	m.albedo_color = Color(0.76, 0.78, 0.80, 1.0)
+	m.albedo_color = Color(0.76, 0.78, 0.80, 1.0) if quality >= 1 else Color(0.54, 0.56, 0.59, 1.0)
 	m.roughness = 0.88
 	return m
 
@@ -1240,12 +1294,15 @@ func _make_center_line_material() -> StandardMaterial3D:
 	return m
 
 func _make_guardrail_material() -> StandardMaterial3D:
+	var quality := _get_runtime_quality()
 	var m := StandardMaterial3D.new()
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Diffuse.jpg")
-	m.normal_texture = _load_tex_safe("res://assets/realistic/textures/concrete/nor_gl.jpg")
-	m.normal_enabled = m.normal_texture != null
-	m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Rough.jpg")
+	if quality >= 1:
+		m.albedo_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Diffuse.jpg")
+	if quality >= 2:
+		m.normal_texture = _load_tex_safe("res://assets/realistic/textures/concrete/nor_gl.jpg")
+		m.normal_enabled = m.normal_texture != null
+		m.roughness_texture = _load_tex_safe("res://assets/realistic/textures/concrete/Rough.jpg")
 	match theme:
 		TrackTheme.ASFALTO_CLASSICO:
 			m.albedo_color = Color(0.82, 0.84, 0.87)

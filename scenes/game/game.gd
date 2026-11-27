@@ -47,11 +47,13 @@ var pause_menu: PauseMenu = null
 var cartoon_quad_mat: ShaderMaterial = null
 var audio_ctrl: Node = null
 var custom_camera_active: bool = false
+var _perf_quality: int = 0
 
 func _ready() -> void:
 	_setup_skid_marks()
 	_setup_pause_menu()
 	_setup_cartoon_camera_shader()
+	_setup_performance_profile()
 	if car:
 		cam_look_dir = -car.global_transform.basis.z
 		cam_focus_pos = car.global_position
@@ -62,6 +64,45 @@ func _ready() -> void:
 			add_child(audio_ctrl)
 			audio_ctrl.setup(car)
 	_update_day_night_cycle(0.0)
+
+func _setup_performance_profile() -> void:
+	var reg := get_node_or_null("/root/GameRegistry")
+	_perf_quality = int(reg.graphics_quality) if (reg and "graphics_quality" in reg) else 0
+	_apply_game_performance(_perf_quality)
+	if reg and reg.has_signal("graphics_quality_changed") and not reg.graphics_quality_changed.is_connected(_on_graphics_quality_changed):
+		reg.graphics_quality_changed.connect(_on_graphics_quality_changed)
+
+func _on_graphics_quality_changed(q: int) -> void:
+	_perf_quality = q
+	_apply_game_performance(q)
+	if car and car.has_method("apply_car_data"):
+		var cdata: CarData = car.car_data if car.car_data else car._load_default_car_data()
+		var reg_c := get_node_or_null("/root/GameRegistry")
+		if car.use_selected_car_from_garage and not car.ai_controlled and reg_c and reg_c.selected_car:
+			cdata = reg_c.selected_car
+		car.apply_car_data(cdata, car.active_paint_color)
+	var reg := get_node_or_null("/root/GameRegistry")
+	ToonWorldHelper.apply_toon_to_scene(self, reg.cartoon_shader_enabled if reg else true)
+
+func _apply_game_performance(q: int) -> void:
+	if camera:
+		camera.far = 165.0 if q == 0 else (240.0 if q == 1 else 420.0)
+	if sun_light:
+		sun_light.shadow_enabled = (q >= 1)
+		sun_light.directional_shadow_max_distance = 45.0 if q == 1 else 75.0
+	if world_env and world_env.environment:
+		world_env.environment.glow_enabled = false
+		world_env.environment.ssao_enabled = false
+		world_env.environment.fog_enabled = true
+		world_env.environment.fog_density = 0.0022 if q == 0 else 0.0009
+	if car:
+		var smoke_amt: int = 6 if q == 0 else (10 if q == 1 else 16)
+		if "smoke_rl" in car and car.smoke_rl:
+			car.smoke_rl.amount = smoke_amt
+		if "smoke_rr" in car and car.smoke_rr:
+			car.smoke_rr.amount = smoke_amt
+	if skid_mesh_instance:
+		skid_mesh_instance.visible = (q >= 1)
 
 func _setup_cartoon_camera_shader() -> void:
 	var reg := get_node_or_null("/root/GameRegistry")
@@ -135,7 +176,7 @@ func _update_day_night_cycle(delta: float) -> void:
 		var sunset_factor: float = clampf(1.0 - absf(sun_elevation) * 3.0, 0.0, 1.0)
 		sun_light.light_energy = day_factor * 1.4
 		sun_light.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.58, 0.28), sunset_factor)
-		sun_light.shadow_enabled = sun_elevation > -0.05
+		sun_light.shadow_enabled = (_perf_quality >= 1) and (sun_elevation > -0.05)
 		
 	if moon_light:
 		var moon_angle: float = sun_angle + PI - deg_to_rad(28.0)
@@ -332,7 +373,7 @@ func _update_tacho_hud() -> void:
 	tacho_hud.drift_angle_deg = car.drift_angle_deg
 
 func _update_skid_marks() -> void:
-	if not car or not imm_mesh:
+	if _perf_quality == 0 or not car or not imm_mesh:
 		return
 		
 	var leave_marks: bool = (car.rear_slip_intensity > 0.42 or absf(car.drift_angle_deg) > 14.0) and car.speed_kmh > 5.0

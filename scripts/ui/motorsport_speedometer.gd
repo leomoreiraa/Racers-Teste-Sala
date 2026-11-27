@@ -16,6 +16,7 @@ var is_drifting: bool = false
 
 var _display_rpm: float = 1100.0
 var _redline_blink: float = 0.0
+var _redraw_accum: float = 0.0
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(236, 236)
@@ -27,7 +28,10 @@ func _process(delta: float) -> void:
 		_redline_blink += delta * 18.0
 	else:
 		_redline_blink = 0.0
-	queue_redraw()
+	_redraw_accum += delta
+	if _redraw_accum >= 0.033: # 30 Hz suave (economiza CPU 2D em Celeron!)
+		_redraw_accum = 0.0
+		queue_redraw()
 
 func _draw() -> void:
 	var center := size * 0.5

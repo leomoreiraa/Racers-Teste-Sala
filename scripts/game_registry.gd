@@ -8,6 +8,8 @@ signal selected_car_changed(car_data: CarData)
 signal selected_paint_changed(color: Color)
 signal cartoon_shader_changed(enabled: bool)
 signal fullscreen_changed(enabled: bool)
+signal graphics_quality_changed(quality: int)
+signal show_fps_changed(enabled: bool)
 
 const CARS_DIR := "res://content/cars"
 const TRACKS_DIR := "res://content/tracks"
@@ -41,12 +43,33 @@ var ambience_volume: float = 0.80
 var cartoon_shader_enabled: bool = true
 var fullscreen_enabled: bool = true
 
+# Presets de Desempenho (0 = ULTRA LEVE / CELERON, 1 = LEVE / OTIMIZADO, 2 = ALTO)
+var graphics_quality: int = 0
+var render_scale_3d: float = 0.70
+var show_fps: bool = true
+
+var _fps_layer: CanvasLayer = null
+var _fps_label: Label = null
+var _fps_timer: float = 0.0
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_audio_buses()
 	load_audio_settings()
 	reload_catalog()
+	_setup_fps_overlay()
 	call_deferred("_apply_initial_fullscreen")
+	call_deferred("apply_graphics_settings")
+
+func _process(delta: float) -> void:
+	if _fps_layer and _fps_layer.visible and _fps_label:
+		_fps_timer += delta
+		if _fps_timer >= 0.35:
+			_fps_timer = 0.0
+			var fps := int(Engine.get_frames_per_second())
+			_fps_label.text = "%d FPS  •  %s" % [fps, get_graphics_quality_label()]
+			var col := Color(0.28, 0.98, 0.45) if fps >= 50 else (Color(1.0, 0.82, 0.18) if fps >= 30 else Color(1.0, 0.25, 0.32))
+			_fps_label.add_theme_color_override("font_color", col)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -54,6 +77,74 @@ func _input(event: InputEvent) -> void:
 		if ke.keycode == KEY_F11 or (ke.keycode == KEY_ENTER and ke.alt_pressed):
 			toggle_fullscreen()
 			get_viewport().set_input_as_handled()
+		elif ke.keycode == KEY_F3:
+			set_show_fps(not show_fps)
+			get_viewport().set_input_as_handled()
+
+func _setup_fps_overlay() -> void:
+	if _fps_layer:
+		return
+	_fps_layer = CanvasLayer.new()
+	_fps_layer.name = "FPSOverlay"
+	_fps_layer.layer = 100
+	add_child(_fps_layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(10, 6)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.02, 0.03, 0.05, 0.65)
+	st.corner_radius_top_left = 4; st.corner_radius_top_right = 4
+	st.corner_radius_bottom_left = 4; st.corner_radius_bottom_right = 4
+	st.content_margin_left = 8; st.content_margin_right = 8
+	st.content_margin_top = 2; st.content_margin_bottom = 2
+	panel.add_theme_stylebox_override("panel", st)
+	_fps_layer.add_child(panel)
+	_fps_label = Label.new()
+	_fps_label.text = "60 FPS"
+	_fps_label.add_theme_font_size_override("font_size", 11)
+	panel.add_child(_fps_label)
+	_fps_layer.visible = show_fps
+
+func get_graphics_quality_label(q: int = -1) -> String:
+	var val := graphics_quality if q < 0 else q
+	match val:
+		0: return "CELERON (BAIXO)"
+		1: return "MÉDIO (LEVE)"
+		_: return "ALTO (ORIGINAL)"
+
+func set_graphics_quality(quality: int) -> void:
+	graphics_quality = clampi(quality, 0, 2)
+	match graphics_quality:
+		0: render_scale_3d = 0.65
+		1: render_scale_3d = 0.85
+		_: render_scale_3d = 1.0
+	apply_graphics_settings()
+	save_audio_settings()
+	graphics_quality_changed.emit(graphics_quality)
+
+func set_render_scale_3d(scale_val: float) -> void:
+	render_scale_3d = clampf(scale_val, 0.45, 1.0)
+	apply_graphics_settings()
+	save_audio_settings()
+
+func set_show_fps(enabled: bool) -> void:
+	show_fps = enabled
+	if _fps_layer:
+		_fps_layer.visible = enabled
+	save_audio_settings()
+	show_fps_changed.emit(enabled)
+
+func apply_graphics_settings() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var vp := get_viewport()
+	if vp:
+		vp.scaling_3d_scale = render_scale_3d
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if render_scale_3d < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if graphics_quality >= 2 else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+		vp.use_occlusion_culling = true
+		vp.positional_shadow_atlas_size = 0 if graphics_quality == 0 else (512 if graphics_quality == 1 else 1024)
 
 func _apply_initial_fullscreen() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -150,6 +241,9 @@ func save_audio_settings() -> void:
 	cfg.set_value("audio", "ambience", ambience_volume)
 	cfg.set_value("video", "cartoon_shader", cartoon_shader_enabled)
 	cfg.set_value("video", "fullscreen", fullscreen_enabled)
+	cfg.set_value("video", "graphics_quality", graphics_quality)
+	cfg.set_value("video", "render_scale_3d", render_scale_3d)
+	cfg.set_value("video", "show_fps", show_fps)
 	cfg.set_value("race", "bot_count", bot_count)
 	cfg.set_value("race", "bot_difficulty", bot_difficulty)
 	cfg.set_value("profile", "credits", player_credits)
@@ -166,6 +260,9 @@ func load_audio_settings() -> void:
 		ambience_volume = float(cfg.get_value("audio", "ambience", 0.80))
 		cartoon_shader_enabled = bool(cfg.get_value("video", "cartoon_shader", true))
 		fullscreen_enabled = bool(cfg.get_value("video", "fullscreen", true))
+		graphics_quality = clampi(int(cfg.get_value("video", "graphics_quality", 0)), 0, 2)
+		render_scale_3d = clampf(float(cfg.get_value("video", "render_scale_3d", 0.68 if graphics_quality == 0 else (0.85 if graphics_quality == 1 else 1.0))), 0.45, 1.0)
+		show_fps = bool(cfg.get_value("video", "show_fps", true))
 		bot_count = clampi(int(cfg.get_value("race", "bot_count", 5)), 0, 11)
 		bot_difficulty = clampi(int(cfg.get_value("race", "bot_difficulty", 1)), 0, 2)
 		player_credits = maxi(int(cfg.get_value("profile", "credits", 0)), 0)

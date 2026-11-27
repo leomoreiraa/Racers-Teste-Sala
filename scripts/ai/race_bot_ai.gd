@@ -42,6 +42,7 @@ var _offtrack_timer: float = 0.0
 var _name_label: Label3D = null
 var _engine_audio: AudioStreamPlayer3D = null
 var _ai_tuned: bool = false
+var _last_badge_rank: int = -1
 
 func setup(
 	target_car: RigidBody3D,
@@ -88,6 +89,9 @@ func enable_victory_cruise() -> void:
 		_find_closest_sample_full()
 
 func update_badge_position(pos_rank: int) -> void:
+	if pos_rank == _last_badge_rank:
+		return
+	_last_badge_rank = pos_rank
 	if _name_label and is_instance_valid(_name_label):
 		_name_label.text = "P%d  •  %s" % [pos_rank, driver_name]
 		if pos_rank == 1:
@@ -150,6 +154,9 @@ func _create_drivatar_label() -> void:
 func _create_spatial_engine_audio() -> void:
 	if not car:
 		return
+	var reg := get_node_or_null("/root/GameRegistry")
+	if reg and "graphics_quality" in reg and int(reg.graphics_quality) == 0:
+		return # Modo Celeron: economiza mixagem de áudio 3D de múltiplos bots!
 	var wav_path := "res://assets/audio/processed/engine_mid_loop.wav"
 	if not ResourceLoader.exists(wav_path):
 		return

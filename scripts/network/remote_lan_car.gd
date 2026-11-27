@@ -29,6 +29,7 @@ var _smoke_rl: CPUParticles3D = null
 var _smoke_rr: CPUParticles3D = null
 var _name_label: Label3D = null
 var _engine_audio: AudioStreamPlayer3D = null
+var _last_badge_rank: int = -1
 
 func setup(
 	p_net_id: int,
@@ -174,6 +175,9 @@ func _make_smoke_emitter(local_pos: Vector3) -> CPUParticles3D:
 	return sp
 
 func _create_spatial_engine_audio() -> void:
+	var reg := get_node_or_null("/root/GameRegistry")
+	if reg and "graphics_quality" in reg and int(reg.graphics_quality) == 0:
+		return # Modo Celeron: economiza CPU de áudio 3D com até 11 carros remotos!
 	var wav_path := "res://assets/audio/processed/engine_mid_loop.wav"
 	if not ResourceLoader.exists(wav_path):
 		return
@@ -214,6 +218,9 @@ func apply_network_state(state: Dictionary) -> void:
 		global_transform = Transform3D(Basis(_target_rot), _target_pos)
 
 func update_badge_position(pos_rank: int) -> void:
+	if pos_rank == _last_badge_rank:
+		return
+	_last_badge_rank = pos_rank
 	if _name_label and is_instance_valid(_name_label):
 		var prefix := "★ " if net_id > 0 else ""
 		_name_label.text = "P%d  •  %s%s" % [pos_rank, prefix, driver_name]

@@ -36,6 +36,12 @@ var _lightning_timer: float = 4.0
 var _lightning_flash: float = 0.0
 var _base_sun_energy: float = 1.35
 
+func _get_quality() -> int:
+	var reg := get_node_or_null("/root/GameRegistry")
+	if reg and "graphics_quality" in reg:
+		return int(reg.graphics_quality)
+	return 0
+
 func setup(world_env: WorldEnvironment, sun_light: DirectionalLight3D, car: Node3D, track_spline: TrackSpline = null, cam: Camera3D = null) -> void:
 	_world_env = world_env
 	_sun_light = sun_light
@@ -46,6 +52,12 @@ func setup(world_env: WorldEnvironment, sun_light: DirectionalLight3D, car: Node
 	_create_rain_particles()
 	_create_water_spray_particles()
 	_create_weather_audio()
+	_apply_weather()
+	var reg := get_node_or_null("/root/GameRegistry")
+	if reg and reg.has_signal("graphics_quality_changed") and not reg.graphics_quality_changed.is_connected(_on_quality_changed):
+		reg.graphics_quality_changed.connect(_on_quality_changed)
+
+func _on_quality_changed(_q: int) -> void:
 	_apply_weather()
 
 func _create_weather_audio() -> void:
@@ -271,6 +283,7 @@ func _apply_weather() -> void:
 			grip_mult = 0.96
 			
 		WeatherType.CHUVA:
+			var q_c := _get_quality()
 			_base_sun_energy = 0.42
 			if _sky_mat:
 				_sky_mat.sky_top_color = Color(0.20, 0.26, 0.34)
@@ -282,16 +295,17 @@ func _apply_weather() -> void:
 				env.fog_density = 0.0042
 				env.ambient_light_energy = 0.72
 			if _rain_particles:
-				_rain_particles.amount = 260
+				_rain_particles.amount = 65 if q_c == 0 else (140 if q_c == 1 else 260)
 				_rain_particles.direction = Vector3(-0.10, -1.0, 0.0)
 				_rain_particles.emitting = true
 			if _rain_splashes:
-				_rain_splashes.amount = 45
-				_rain_splashes.emitting = true
+				_rain_splashes.amount = 24 if q_c == 1 else 45
+				_rain_splashes.emitting = q_c >= 1
 			wet_roughness = 0.24
 			grip_mult = 0.78
 			
 		WeatherType.TEMPESTADE:
+			var q_t := _get_quality()
 			_base_sun_energy = 0.22
 			if _sky_mat:
 				_sky_mat.sky_top_color = Color(0.08, 0.11, 0.17)
@@ -303,12 +317,12 @@ func _apply_weather() -> void:
 				env.fog_density = 0.0062
 				env.ambient_light_energy = 0.52
 			if _rain_particles:
-				_rain_particles.amount = 420
+				_rain_particles.amount = 95 if q_t == 0 else (200 if q_t == 1 else 420)
 				_rain_particles.direction = Vector3(-0.24, -1.0, 0.08)
 				_rain_particles.emitting = true
 			if _rain_splashes:
-				_rain_splashes.amount = 80
-				_rain_splashes.emitting = true
+				_rain_splashes.amount = 36 if q_t == 1 else 80
+				_rain_splashes.emitting = q_t >= 1
 			wet_roughness = 0.14
 			grip_mult = 0.68
 			

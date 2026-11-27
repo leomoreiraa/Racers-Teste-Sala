@@ -23,6 +23,8 @@ var slider_amb: HSlider
 var lbl_amb: Label
 var chk_fullscreen: CheckBox
 var chk_cartoon: CheckBox
+var chk_fps: CheckBox
+var quality_buttons: Array[Button] = []
 
 var is_open: bool = false
 var can_open: bool = true
@@ -194,6 +196,42 @@ func _build_ui() -> void:
 		if reg: reg.set_cartoon_shader_enabled(on)
 	)
 	avb.add_child(chk_cartoon)
+	
+	chk_fps = CheckBox.new()
+	chk_fps.text = "  MOSTRAR FPS [F3]"
+	if fb: chk_fps.add_theme_font_override("font", fb)
+	chk_fps.toggled.connect(func(on: bool):
+		var reg := get_node_or_null("/root/GameRegistry")
+		if reg and reg.has_method("set_show_fps"):
+			reg.set_show_fps(on)
+	)
+	avb.add_child(chk_fps)
+	
+	var ql := Label.new()
+	ql.text = "PERFIL GRÁFICO"
+	UIThemeHelper.style_label(ql, 11, UIThemeHelper.COL_TEXT_MUTED, true)
+	avb.add_child(ql)
+	
+	var qhb := HBoxContainer.new()
+	qhb.add_theme_constant_override("separation", 6)
+	avb.add_child(qhb)
+	quality_buttons.clear()
+	var q_names := ["CELERON", "LEVE", "ALTO"]
+	for i in range(q_names.size()):
+		var qb := Button.new()
+		qb.text = q_names[i]
+		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		qb.custom_minimum_size = Vector2(0, 32)
+		qb.set_meta("quality", i)
+		var qi := i
+		qb.pressed.connect(func():
+			var reg := get_node_or_null("/root/GameRegistry")
+			if reg and reg.has_method("set_graphics_quality"):
+				reg.set_graphics_quality(qi)
+			_sync_from_registry()
+		)
+		qhb.add_child(qb)
+		quality_buttons.append(qb)
 
 func _add_slider_row(parent: VBoxContainer, title: String) -> Array:
 	var box := VBoxContainer.new()
@@ -241,6 +279,13 @@ func _sync_from_registry() -> void:
 			chk_cartoon.set_pressed_no_signal(reg.cartoon_shader_enabled)
 		if chk_fullscreen:
 			chk_fullscreen.set_pressed_no_signal(reg.is_fullscreen())
+		if chk_fps and "show_fps" in reg:
+			chk_fps.set_pressed_no_signal(reg.show_fps)
+		var cur_q: int = int(reg.graphics_quality) if "graphics_quality" in reg else 0
+		for qb in quality_buttons:
+			var act: bool = int(qb.get_meta("quality")) == cur_q
+			UIThemeHelper.style_button(qb, UIThemeHelper.COL_ACCENT_LIME if act else Color.WHITE, act, "", true)
+			qb.add_theme_font_size_override("font_size", 11)
 	else:
 		var mode := DisplayServer.window_get_mode()
 		chk_fullscreen.set_pressed_no_signal(

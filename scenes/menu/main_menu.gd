@@ -8,6 +8,7 @@ extends Control
 ## - Configurações reais de Áudio & Vídeo integradas + Modal de Saída Forza
 ## ==============================================================================
 
+@onready var garage_vp_container: SubViewportContainer = $GarageViewportContainer
 @onready var garage_scene: Node3D = $GarageViewportContainer/SubViewport/GarageScene
 @onready var crt_overlay: ColorRect = $CrtOverlay
 @onready var legacy_margin: Control = $MarginContainer
@@ -68,9 +69,12 @@ var sl_master: HSlider
 var sl_engine: HSlider
 var sl_sfx: HSlider
 var sl_amb: HSlider
+var sl_scale3d: HSlider
+var quality_buttons: Array[Button] = []
 var chk_fullscreen: CheckBox
 var chk_vsync: CheckBox
 var chk_cartoon: CheckBox
+var chk_fps: CheckBox
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
@@ -85,10 +89,20 @@ func _ready() -> void:
 	_switch_tab(start_tab)
 
 func _hide_legacy_ui() -> void:
-	for n in [legacy_margin, legacy_ticker, legacy_paint_bar, dialog_settings, dialog_credits, dialog_quit]:
-		if n: n.visible = false
-	if crt_overlay:
-		crt_overlay.visible = false
+	for n in [legacy_margin, legacy_ticker, legacy_paint_bar, dialog_settings, dialog_credits, dialog_quit, crt_overlay]:
+		if n:
+			n.visible = false
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+	var reg := get_node_or_null("/root/GameRegistry")
+	var q: int = int(reg.graphics_quality) if (reg and "graphics_quality" in reg) else 0
+	_apply_menu_viewport_quality(q)
+	if reg and reg.has_signal("graphics_quality_changed") and not reg.graphics_quality_changed.is_connected(_apply_menu_viewport_quality):
+		reg.graphics_quality_changed.connect(_apply_menu_viewport_quality)
+
+func _apply_menu_viewport_quality(q: int) -> void:
+	if garage_vp_container:
+		# No modo Celeron, renderiza a garagem 3D em 50% (4x menos pixels!) mantendo a UI 100% nítida!
+		garage_vp_container.stretch_shrink = 2 if q == 0 else 1
 
 func _init_sound_manager() -> void:
 	var sm_script = load("res://scripts/sound_manager.gd")
@@ -764,9 +778,45 @@ func _build_page_settings() -> Control:
 	card_vid.add_child(vvb)
 	
 	var lv := Label.new()
-	lv.text = "VÍDEO & ESTILO"
+	lv.text = "VÍDEO & DESEMPENHO"
 	UIThemeHelper.style_label(lv, 20, Color.WHITE, true)
 	vvb.add_child(lv)
+	
+	# Presets de Qualidade Gráfica (CELERON / LEVE / ALTO)
+	var qlbl := Label.new()
+	qlbl.text = "PERFIL GRÁFICO (OTIMIZAÇÃO)"
+	UIThemeHelper.style_label(qlbl, 11, UIThemeHelper.COL_TEXT_MUTED, true)
+	vvb.add_child(qlbl)
+	
+	var qhb := HBoxContainer.new()
+	qhb.add_theme_constant_override("separation", 8)
+	vvb.add_child(qhb)
+	quality_buttons.clear()
+	var q_names := ["CELERON", "LEVE", "ALTO"]
+	for i in range(q_names.size()):
+		var qb := Button.new()
+		qb.text = q_names[i]
+		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		qb.custom_minimum_size = Vector2(0, 34)
+		qb.set_meta("quality", i)
+		var qi := i
+		qb.pressed.connect(func():
+			var reg := get_node_or_null("/root/GameRegistry")
+			if reg and reg.has_method("set_graphics_quality"):
+				reg.set_graphics_quality(qi)
+			_sync_settings_ui()
+		)
+		qhb.add_child(qb)
+		quality_buttons.append(qb)
+	
+	sl_scale3d = _add_audio_slider(vvb, "RESOLUÇÃO 3D (UI SEMPRE HD)", func(v: float):
+		var reg := get_node_or_null("/root/GameRegistry")
+		if reg and reg.has_method("set_render_scale_3d"):
+			reg.set_render_scale_3d(v / 100.0)
+	)
+	sl_scale3d.min_value = 50.0
+	sl_scale3d.max_value = 100.0
+	sl_scale3d.step = 5.0
 	
 	var fb := UIThemeHelper.font_bold()
 	chk_fullscreen = CheckBox.new()
@@ -797,6 +847,16 @@ func _build_page_settings() -> Control:
 		if reg: reg.set_cartoon_shader_enabled(on)
 	)
 	vvb.add_child(chk_cartoon)
+	
+	chk_fps = CheckBox.new()
+	chk_fps.text = "  MOSTRAR CONTADOR DE FPS [F3]"
+	if fb: chk_fps.add_theme_font_override("font", fb)
+	chk_fps.toggled.connect(func(on: bool):
+		var reg := get_node_or_null("/root/GameRegistry")
+		if reg and reg.has_method("set_show_fps"):
+			reg.set_show_fps(on)
+	)
+	vvb.add_child(chk_fps)
 	
 	return center
 
@@ -837,6 +897,15 @@ func _sync_settings_ui() -> void:
 		sl_amb.value = reg.ambience_volume * 100.0
 		chk_cartoon.set_pressed_no_signal(reg.cartoon_shader_enabled)
 		chk_fullscreen.set_pressed_no_signal(reg.is_fullscreen())
+		if chk_fps and "show_fps" in reg:
+			chk_fps.set_pressed_no_signal(reg.show_fps)
+		if sl_scale3d and "render_scale_3d" in reg:
+			sl_scale3d.value = round(reg.render_scale_3d * 100.0)
+		var cur_q: int = int(reg.graphics_quality) if "graphics_quality" in reg else 0
+		for qb in quality_buttons:
+			var act: bool = int(qb.get_meta("quality")) == cur_q
+			UIThemeHelper.style_button(qb, UIThemeHelper.COL_ACCENT_LIME if act else FORZA_WHITE, act, "", true)
+			qb.add_theme_font_size_override("font_size", 11)
 	else:
 		var mode := DisplayServer.window_get_mode()
 		chk_fullscreen.set_pressed_no_signal(mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_FULLSCREEN)

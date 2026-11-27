@@ -62,7 +62,9 @@ float shape_value(float value, vec2 uv, vec2 screen_size){
 }
 
 void vertex() {
-	node_position = (PROJECTION_MATRIX * vec4(NODE_POSITION_VIEW, 1.0));
+	if (use_pattern) {
+		node_position = (PROJECTION_MATRIX * vec4(NODE_POSITION_VIEW, 1.0));
+	}
 }
 
 void fragment() {
@@ -71,10 +73,11 @@ void fragment() {
 	if (use_alpha_scissor && albedo.a < alpha_scissor_threshold) {
 		discard;
 	}
-	vec4 normal_map = texture(normal_texture, scaled_uv);
-
 	ALBEDO = albedo.rgb;
-	NORMAL_MAP = mix(vec3(0.5,0.5,1.0), normal_map.rgb, normal_strength);
+	if (normal_strength > 0.005) {
+		vec4 normal_map = texture(normal_texture, scaled_uv);
+		NORMAL_MAP = mix(vec3(0.5,0.5,1.0), normal_map.rgb, normal_strength);
+	}
 	SPECULAR = specular;
 }
 
@@ -109,5 +112,7 @@ void light () {
 	}
 
 	DIFFUSE_LIGHT += diffuse;
-	SPECULAR_LIGHT += vec3(pow(light, 50.0)) * specular;
+	if (specular > 0.005) {
+		SPECULAR_LIGHT += vec3(pow(light, 50.0)) * specular;
+	}
 }
